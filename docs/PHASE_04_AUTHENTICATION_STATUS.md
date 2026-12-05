@@ -1,7 +1,7 @@
 # Phase 04 — Account Authentication
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Code and automated tests committed; CI verification pending.  
+**Status:** Implemented and verified by GitHub Actions run 47486584804.  
 **Scope:** Browser-session authentication, email verification, and password reset.
 
 ## Implemented
@@ -39,9 +39,9 @@ Browser clients must fetch the CSRF endpoint first, retain its cookie, and send 
 
 ## Automated tests added
 
-The repository test suite currently contains 34 tests, including account coverage for CSRF cookie issuance and enforcement, registration, duplicate registration response, email verification and resend, invalid tokens, unverified login denial, verified login, session logout, generic password-reset response, password reset completion, and anonymous profile denial. The first auth CI attempt exposed four test issues (URL-encoding expectation and shared anonymous throttle state); those test issues were corrected. The rerun is pending.
+GitHub Actions run **47486584804** completed successfully on commit `9c898e53a9b207a600c75242cc591456350ca5b1`. PostgreSQL 16-backed CI passed Python compilation, Django system checks, migration consistency (`No changes detected`), and all **34 tests** (`Ran 34 tests`, `OK`). The initial test failures were corrected before this successful run.
 
-The code and tests are committed. This phase must not be marked verified until GitHub Actions confirms Django checks, migration consistency, and the full PostgreSQL-backed test suite.
+This verification covers the committed backend code and the full test suite on the stated commit. It is not a production security certification.
 
 ## Operational requirements still outstanding
 
