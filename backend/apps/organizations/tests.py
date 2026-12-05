@@ -445,3 +445,40 @@ class OrganizationProfileUpdateTests(TestCase):
         response = self.client.patch(self.url, {"name": "   "}, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Organization.objects.get(pk=self.organization.pk).name, "Original Clinic")
+
+
+
+class OperationalAdminReadOnlyTests(TestCase):
+    def setUp(self):
+        from django.contrib.admin.sites import AdminSite
+        from django.test import RequestFactory
+        from apps.cards.admin import CardAdmin, CardDailyMetricAdmin, CardLinkAdmin, CardThemeAdmin
+        from apps.cards.models import Card, CardDailyMetric, CardLink, CardTheme
+        from .admin import MembershipAdmin, MembershipInvitationAdmin, OrganizationAdmin, MembershipInline
+        from .models import MembershipInvitation
+
+        self.site = AdminSite()
+        self.request = RequestFactory().get("/admin/")
+        self.admin_classes = [
+            (OrganizationAdmin, Organization),
+            (MembershipAdmin, Membership),
+            (MembershipInvitationAdmin, MembershipInvitation),
+            (CardAdmin, Card),
+            (CardLinkAdmin, CardLink),
+            (CardThemeAdmin, CardTheme),
+            (CardDailyMetricAdmin, CardDailyMetric),
+        ]
+
+    def test_operational_models_cannot_be_created_or_deleted_in_django_admin(self):
+        for admin_class, model in self.admin_classes:
+            with self.subTest(model=model.__name__):
+                model_admin = admin_class(model, self.site)
+                self.assertFalse(model_admin.has_add_permission(self.request))
+                self.assertFalse(model_admin.has_delete_permission(self.request))
+
+    def test_membership_inline_is_read_only(self):
+        from apps.organizations.admin import MembershipInline
+        inline = MembershipInline(Organization, self.site)
+        self.assertFalse(inline.has_add_permission(self.request, None))
+        self.assertFalse(inline.has_delete_permission(self.request, None))
+        self.assertEqual(set(inline.readonly_fields), {"user", "role", "is_active", "created_at"})
