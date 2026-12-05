@@ -1,3 +1,5 @@
+import os
+
 from django.conf import settings
 from django.test import TestCase, override_settings
 
@@ -35,4 +37,7 @@ class ProductionSecurityHeaderTests(TestCase):
 
 class DatabaseConnectionLifetimeTests(TestCase):
     def test_database_connections_are_not_persisted_by_default(self):
-        self.assertEqual(settings.DATABASES["default"]["CONN_MAX_AGE"], 0)
+        self.assertEqual(
+            settings.DATABASES["default"]["CONN_MAX_AGE"],
+            int(os.environ.get("DJANGO_DB_CONN_MAX_AGE", "0")),
+        )
