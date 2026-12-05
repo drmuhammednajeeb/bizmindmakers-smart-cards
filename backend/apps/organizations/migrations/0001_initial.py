@@ -38,10 +38,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="membership",
-            index=models.Index(fields=["user", "is_active"]),
+            index=models.Index(fields=["user", "is_active"], name="organizatio_user_id_9eceb5_idx"),
         ),
         migrations.AddIndex(
             model_name="membership",
-            index=models.Index(fields=["tenant", "is_active"]),
+            index=models.Index(fields=["tenant", "is_active"], name="organizatio_tenant__06ae51_idx"),
         ),
     ]
