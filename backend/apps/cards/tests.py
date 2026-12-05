@@ -109,7 +109,7 @@ class CardTenantAPITests(TestCase):
         self.authenticate(self.owner)
         response = self.client.delete(f"{self.collection_url}{card.id}/")
         self.assertEqual(response.status_code, 204)
-        self.assertFalse(Card.objects.get(id=card.id).is_archived)
+        self.assertTrue(Card.objects.get(id=card.id).is_archived)
         public = self.client.get(f"/api/v1/cards/public/cards/{card.slug}/")
         self.assertEqual(public.status_code, 404)
         listing = self.client.get(self.collection_url)
