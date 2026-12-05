@@ -1,15 +1,12 @@
 from django.contrib import admin
 from django.urls import path
 
-from apps.accounts.views import (
-    CurrentUserView,
-    LoginView,
-    LogoutView,
-    RegisterView,
-    csrf_cookie,
-)
+from apps.accounts.views import CurrentUserView, LoginView, LogoutView, RegisterView, csrf_cookie
 from apps.cards.views import TenantCardDetailView, TenantCardListCreateView
-from apps.organizations.views import TenantDetailView
+from apps.organizations.views import (
+    AcceptInvitationView, TenantDetailView, TenantInvitationListCreateView,
+    TenantInvitationRevokeView, TenantMemberListView, TenantMembershipDetailView,
+)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -18,7 +15,12 @@ urlpatterns = [
     path("api/auth/login/", LoginView.as_view(), name="auth-login"),
     path("api/auth/logout/", LogoutView.as_view(), name="auth-logout"),
     path("api/auth/me/", CurrentUserView.as_view(), name="auth-me"),
+    path("api/invitations/accept/", AcceptInvitationView.as_view(), name="invitation-accept"),
     path("api/tenants/<slug:tenant_slug>/", TenantDetailView.as_view(), name="tenant-detail"),
+    path("api/tenants/<slug:tenant_slug>/members/", TenantMemberListView.as_view(), name="tenant-members"),
+    path("api/tenants/<slug:tenant_slug>/members/<int:membership_id>/", TenantMembershipDetailView.as_view(), name="tenant-membership-detail"),
+    path("api/tenants/<slug:tenant_slug>/invitations/", TenantInvitationListCreateView.as_view(), name="tenant-invitations"),
+    path("api/tenants/<slug:tenant_slug>/invitations/<int:invitation_id>/revoke/", TenantInvitationRevokeView.as_view(), name="tenant-invitation-revoke"),
     path("api/tenants/<slug:tenant_slug>/cards/", TenantCardListCreateView.as_view(), name="tenant-card-list"),
     path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/", TenantCardDetailView.as_view(), name="tenant-card-detail"),
 ]
