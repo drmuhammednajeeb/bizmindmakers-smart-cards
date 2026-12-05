@@ -175,7 +175,7 @@ class PublicCardAssetView(APIView):
             qr.add_data(public_url)
             qr.make(fit=True)
             image = qr.make_image(image_factory=SvgPathImage)
-            return HttpResponse(image.to_string(encoding="unicode"), content_type="image/svg+xml")
+            return HttpResponse(image.to_string(encoding="utf-8"), content_type="image/svg+xml")
 
         def escape_vcard(value):
             return (
