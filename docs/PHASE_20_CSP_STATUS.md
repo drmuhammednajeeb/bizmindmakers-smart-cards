@@ -1,7 +1,7 @@
 # Phase 20 — Content Security Policy Baseline
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Middleware, configuration, and tests committed; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47492652915.
 
 ## Changes
 - Added a configurable Content-Security-Policy response header to every Django response.
@@ -11,4 +11,4 @@
 - Policy can be overridden through `DJANGO_CSP_POLICY` after validating the production frontend requirements.
 
 ## Verification
-HTTPS security-header tests now assert the CSP header in addition to HSTS, Referrer-Policy, COOP, nosniff, and frame denial. CI result is pending.
+GitHub Actions run **47492652915** passed on commit `b048cc7e9f9ab554c55f0df5fa8826d5c0ad7676` using PostgreSQL 16. All **98 tests** passed (`Ran 98 tests`, `OK`). HTTPS security-header tests assert CSP, HSTS, Referrer-Policy, COOP, nosniff, and frame denial.
