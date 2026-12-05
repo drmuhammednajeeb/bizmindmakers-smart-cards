@@ -21,6 +21,7 @@ class CardThemeSerializer(serializers.ModelSerializer):
 
 
 class CardSerializer(serializers.ModelSerializer):
+    public_url = serializers.SerializerMethodField()
     website = serializers.URLField(required=False, allow_blank=True, validators=[URLValidator(schemes=["http", "https"])])
     avatar_url = serializers.URLField(required=False, allow_blank=True, validators=[URLValidator(schemes=["http", "https"])])
     links = CardLinkSerializer(many=True, read_only=True)
@@ -30,6 +31,7 @@ class CardSerializer(serializers.ModelSerializer):
         model = Card
         fields = (
             "id",
+            "public_url",
             "title",
             "slug",
             "status",
@@ -53,7 +55,10 @@ class CardSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "links", "theme", "created_at", "updated_at")
+        read_only_fields = ("id", "public_url", "links", "theme", "created_at", "updated_at")
+
+    def get_public_url(self, obj):
+        return f"{settings.CARD_PUBLIC_BASE_URL.rstrip('/')}/{obj.slug}/"
 
 
 class PublicCardLinkSerializer(serializers.ModelSerializer):

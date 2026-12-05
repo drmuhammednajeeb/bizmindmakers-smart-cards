@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.conf import settings
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
@@ -63,6 +64,7 @@ class CardTenantAPITests(TestCase):
         self.assertEqual(card.organization, self.organization)
         self.assertTrue(CardTheme.objects.filter(card=card).exists())
         self.assertEqual(response.data["theme"]["preset"], CardTheme.Preset.MIDNIGHT_GOLD)
+        self.assertEqual(response.data["public_url"], f"{settings.CARD_PUBLIC_BASE_URL.rstrip('/')}/new-professional-card/")
 
     def test_viewer_can_list_but_cannot_create_cards(self):
         self.make_card()
@@ -409,6 +411,9 @@ class CustomerDashboardPageTests(TestCase):
         self.assertContains(response, 'id="workspace"')
         self.assertContains(response, 'id="membersPanel"')
         self.assertContains(response, 'id="memberList"')
+        self.assertContains(response, 'نسخ رابط NFC')
+        self.assertContains(response, 'تنزيل QR')
+        self.assertContains(response, 'تنزيل vCard')
         self.assertContains(response, 'إدارة الصلاحيات')
 
     def test_dashboard_page_is_available_after_login(self):
