@@ -176,6 +176,8 @@ class TenantMembershipDetailView(APIView):
             ).first()
             if membership is None or membership.role == Membership.Role.OWNER:
                 raise Http404
+            if actor_role != Membership.Role.OWNER and membership.role == Membership.Role.ADMIN:
+                raise Http404
             old_role = membership.role
             membership.role = target_role
             membership.save(update_fields=["role"])
