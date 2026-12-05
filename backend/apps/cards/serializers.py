@@ -1,9 +1,11 @@
+from django.core.validators import URLValidator
 from rest_framework import serializers
 
 from .models import Card, CardLink, CardTheme
 
 
 class CardLinkSerializer(serializers.ModelSerializer):
+    url = serializers.URLField(validators=[URLValidator(schemes=["http", "https"])])
     class Meta:
         model = CardLink
         fields = ("id", "kind", "label", "url", "sort_order", "is_active", "created_at")
@@ -18,6 +20,8 @@ class CardThemeSerializer(serializers.ModelSerializer):
 
 
 class CardSerializer(serializers.ModelSerializer):
+    website = serializers.URLField(required=False, allow_blank=True, validators=[URLValidator(schemes=["http", "https"])])
+    avatar_url = serializers.URLField(required=False, allow_blank=True, validators=[URLValidator(schemes=["http", "https"])])
     links = CardLinkSerializer(many=True, read_only=True)
     theme = CardThemeSerializer(read_only=True)
 
