@@ -13,6 +13,13 @@ TEST_STORAGES = {
 
 @override_settings(STORAGES=TEST_STORAGES)
 class CardPageTests(SimpleTestCase):
+    def test_home_page_renders_landing_and_account_entry(self):
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "BIZMINDMAKERS SMART CARDS")
+        self.assertContains(response, 'id="homeForm"')
+        self.assertContains(response, "home.js")
+
     def test_workspace_page_renders_for_tenant_slug(self):
         response = self.client.get(reverse("workspace-page", kwargs={"tenant_slug": "demo-team"}))
         self.assertEqual(response.status_code, 200)
