@@ -115,6 +115,30 @@ class RegisterView(APIView):
 
 
 @method_decorator(csrf_protect, name="dispatch")
+class ResendVerificationView(APIView):
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].strip().lower()
+        user = User.objects.filter(
+            email__iexact=email,
+            is_active=True,
+            email_verified_at__isnull=True,
+        ).first()
+        if user:
+            try:
+                _send_verification_email(user)
+            except Exception:
+                pass
+        return Response({
+            "detail": "If an unverified account exists, a new verification email will be sent."
+        })
+
+
+@method_decorator(csrf_protect, name="dispatch")
 class VerifyEmailView(APIView):
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
