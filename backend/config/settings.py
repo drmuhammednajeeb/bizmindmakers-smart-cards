@@ -59,6 +59,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
+DB_CONN_MAX_AGE = int(os.environ.get("DB_CONN_MAX_AGE", "0"))
 if DATABASE_URL:
     parsed = urlparse(DATABASE_URL)
     if parsed.scheme not in {"postgres", "postgresql"}:
@@ -78,6 +79,7 @@ else:
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
+        "CONN_MAX_AGE": DB_CONN_MAX_AGE,
     }}
 
 AUTH_PASSWORD_VALIDATORS = [

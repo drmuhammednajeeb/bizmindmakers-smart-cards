@@ -45,3 +45,9 @@ Browser clients must first request the CSRF endpoint, retain the CSRF cookie, an
 Email verification is required before API login. Local development defaults to console email delivery. Production requires a configured SMTP provider, a real sender address, HTTPS frontend URL, and the frontend must implement the verification/reset screens. No email provider or production database has been provisioned. Organization owners can update the organization display name; member management and invitations are restricted by server-side roles.
 
 Do not use production credentials locally or commit `.env`. Vercel deployment is intentionally deferred.
+
+
+## Serverless database connections
+- `DB_CONN_MAX_AGE` controls Django's persistent database connection lifetime and defaults to `0`.
+- Keep it at `0` for the planned Vercel ASGI runtime. Django recommends disabling persistent connections in async mode; use a serverless-compatible provider pooler if connection pooling is required.
+- For production PostgreSQL, use the provider's pooled HTTPS/TLS connection details and require SSL (for example, `sslmode=require`). Never commit the database URL.

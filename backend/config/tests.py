@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.test import TestCase, override_settings
 
 
@@ -29,3 +30,9 @@ class ProductionSecurityHeaderTests(TestCase):
         self.assertEqual(response["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response["X-Frame-Options"], "DENY")
         self.assertEqual(response["Content-Security-Policy"], "default-src 'self'; object-src 'none'; frame-ancestors 'none'")
+
+
+
+class DatabaseConnectionLifetimeTests(TestCase):
+    def test_database_connections_are_not_persisted_by_default(self):
+        self.assertEqual(settings.DATABASES["default"]["CONN_MAX_AGE"], 0)
