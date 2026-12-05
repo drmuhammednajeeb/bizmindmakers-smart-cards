@@ -97,7 +97,10 @@ class TenantCardLinkListCreateView(APIView):
 
 
 class TenantCardLinkDetailView(APIView):
-    permission_classes = [TenantEditorPermission]
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [TenantMembershipPermission()]
+        return [TenantEditorPermission()]
 
     def get_link(self, tenant_slug, card_id, link_id):
         return get_object_or_404(
@@ -107,6 +110,10 @@ class TenantCardLinkDetailView(APIView):
             ),
             pk=link_id,
         )
+
+    def get(self, request, tenant_slug, card_id, link_id):
+        link = self.get_link(tenant_slug, card_id, link_id)
+        return Response(CardLinkSerializer(link).data)
 
     def patch(self, request, tenant_slug, card_id, link_id):
         link = self.get_link(tenant_slug, card_id, link_id)
