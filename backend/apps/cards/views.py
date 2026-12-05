@@ -5,7 +5,6 @@ from django.shortcuts import get_object_or_404
 import qrcode
 from qrcode.image.svg import SvgPathImage
 from rest_framework import permissions, status
-from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -153,22 +152,6 @@ class CardThemeView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(CardThemeSerializer(theme).data)
-
-
-class PublicCardView(APIView):
-    authentication_classes = []
-    permission_classes = [permissions.AllowAny]
-
-    def get(self, request, slug):
-        card = get_object_or_404(
-            Card.objects.filter(
-                slug=slug,
-                status=Card.Status.PUBLISHED,
-                is_archived=False,
-                organization__is_active=True,
-            ).select_related("organization", "theme").prefetch_related("links")
-        )
-        return Response(PublicCardSerializer(card).data)
 
 
 

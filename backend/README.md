@@ -17,11 +17,11 @@ The backend uses Django, Django REST Framework, and PostgreSQL.
 7. Run `python manage.py test`.
 
 ## Public card exports
-- `GET /api/v1/cards/public/cards/{slug}/` — published public profile JSON and canonical HTTPS/NFC URL metadata.
-- `GET /api/v1/cards/public/cards/{slug}/qr.svg` — downloadable SVG QR code encoding the canonical public URL.
-- `GET /api/v1/cards/public/cards/{slug}/vcard/` — downloadable vCard 3.0 contact file that respects contact visibility flags.
+- `GET /api/v1/cards/public/cards/{slug}/` — public profile JSON with canonical public URL and NFC payload URL.
+- `GET /api/v1/cards/public/cards/{slug}/qr.svg` — SVG QR code containing the canonical HTTPS URL.
+- `GET /api/v1/cards/public/cards/{slug}/vcard/` — downloadable vCard 3.0 contact file respecting privacy flags.
 
-Set `CARD_PUBLIC_BASE_URL` to the final HTTPS public-card frontend base (for example, `https://cards.example.com/c`) before generating QR codes or writing NFC tags. The current `.env.example` value is a placeholder; the public frontend page is not implemented yet.
+Set `CARD_PUBLIC_BASE_URL` to the final HTTPS public-card frontend base, such as `https://cards.example.com/c`. The `.env.example` value is a placeholder, and the human-facing public profile page is still pending.
 
 ## Authentication API
 - `GET /api/v1/auth/csrf/` — obtain the CSRF cookie before sending browser POST requests.

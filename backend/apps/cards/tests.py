@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from apps.organizations.models import Membership, Organization
@@ -220,9 +220,6 @@ class CardTenantAPITests(TestCase):
         self.assertEqual(response.data["phone"], "+966500000000")
         self.assertEqual(response.data["address"], "Jeddah")
 
-
-
-from django.test import override_settings
 
 
 @override_settings(CARD_PUBLIC_BASE_URL="https://cards.example.test/c")
