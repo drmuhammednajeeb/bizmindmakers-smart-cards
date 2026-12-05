@@ -23,16 +23,16 @@ Branch: `feature/platform-foundation-v1`
 - Documentation for authentication, tenant boundaries, invitation lifecycle, link management, and public response contract.
 
 ## Successful verification
-Latest Backend Validation run: [GitHub Actions — Backend Validation](https://github.com/drmuhammednajeeb/bizmindmakers-smart-cards/actions/runs/47569733016)
+Backend Validation run for the final code and test changes: [GitHub Actions — Backend Validation](https://github.com/drmuhammednajeeb/bizmindmakers-smart-cards/actions/runs/47569912952)
 
-At commit `4807c2091f66c7452c391ffd1ef2a8b5c4240ccc`, the workflow completed successfully against a temporary PostgreSQL 16 service:
+At commit `2c40a2466e8bead6844a7c9e0c7efe4eaff59783`, the workflow completed successfully against a temporary PostgreSQL 16 service:
 - `python manage.py makemigrations --check --dry-run`: passed.
 - `python manage.py check`: passed with no issues.
 - All committed migrations applied successfully.
-- `python manage.py test`: **46 tests passed**.
+- `python manage.py test`: **47 tests passed**.
 - Browser-side Node tests passed.
 
-The link validator was subsequently tightened to reject non-public IP addresses and common internal hostnames, and tests were expanded for valid phone/email links. Documentation was also updated. Those later commits require a fresh final CI run before this document's current branch head can be considered fully verified.
+Documentation-only updates followed the verified code commit. The current branch head continues through GitHub Actions validation.
 
 ## API boundaries and security
 - Link routes are nested under tenant, card, and link identifiers; every lookup is scoped to the authenticated tenant membership.
