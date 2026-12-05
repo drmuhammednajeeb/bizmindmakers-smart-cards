@@ -1,7 +1,7 @@
 # Phase 32 — Audit Card-Link Updates
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Card-link update audit event and regression test committed; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47496696539.
 
 ## Changes
 - Successful card-link PATCH requests now create a `card.link_updated` audit event.
@@ -10,4 +10,4 @@
 - Added an API regression test that updates a link and verifies the audit record.
 
 ## Verification
-CI result is pending. No schema migration required.
+GitHub Actions run **47496696539** passed on commit `1f278df8050060451f9493f92f9b45be50dae859` using PostgreSQL 16. All **113 tests** passed (`Ran 113 tests`, `OK`), including the card-link update audit assertion. No schema migration required.
