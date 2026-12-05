@@ -1,0 +1,64 @@
+{% load static %}
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="{{ theme.primary_color|default:'#0B1F3A' }}">
+  <meta name="description" content="{{ card.bio|default:card.display_name|truncatechars:155 }}">
+  <title>{{ card.display_name }}{% if card.company %} — {{ card.company }}{% endif %}</title>
+  <style>
+    :root{color-scheme:dark;--base:#070b14;--surface:#101827;--primary:{{ theme.primary_color|default:'#0B1F3A' }};--accent:{{ theme.accent_color|default:'#D4AF37' }};--text:#f5f2e9;--muted:#a9b3c3}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,color-mix(in srgb,var(--primary) 80%,transparent),transparent 55%),linear-gradient(160deg,#080c15,#05070d 70%);color:var(--text);font-family:Tahoma,Arial,sans-serif;display:flex;justify-content:center;padding:30px 16px 48px}
+    a{color:inherit;text-decoration:none}.shell{width:min(100%,520px)}.top{display:flex;align-items:center;justify-content:space-between;margin:0 2px 16px;color:var(--muted);font-size:12px;letter-spacing:.08em}.brand{font-weight:800;color:var(--accent);letter-spacing:.12em}.lang{border:1px solid #ffffff22;background:#ffffff0b;color:var(--text);border-radius:30px;padding:8px 13px;cursor:pointer}
+    .card{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--accent) 38%,#ffffff14);border-radius:28px;background:linear-gradient(145deg,#182235eF,#0b111dF5 72%);box-shadow:0 26px 90px #0009;padding:30px 24px 24px;text-align:center}.card:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}.avatar{width:104px;height:104px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);padding:4px;background:#ffffff0b;margin:8px auto 18px}.avatar-fallback{width:104px;height:104px;border-radius:50%;margin:8px auto 18px;display:grid;place-items:center;background:#ffffff12;border:1px solid var(--accent);color:var(--accent);font-size:36px;font-weight:700}
+    h1{font-size:28px;margin:0 0 8px;line-height:1.3}.role{color:var(--accent);font-size:15px;margin:0 0 5px}.company,.location{color:var(--muted);font-size:14px;margin:5px 0}.bio{white-space:pre-line;color:#d7dce5;font-size:14px;line-height:1.9;margin:20px 0 22px}
+    .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0 18px}.action{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:1px solid #ffffff1c;background:#ffffff0a;font-size:14px;font-weight:700}.action.primary{background:var(--accent);color:#17130a;border-color:var(--accent)}.links{display:grid;gap:9px;margin-top:12px}.link{padding:13px 15px;border:1px solid #ffffff18;background:#ffffff08;border-radius:13px;text-align:right;font-size:14px}.link:after{content:"↗";float:left;color:var(--accent)}
+    .share{display:flex;justify-content:center;gap:12px;margin:18px 0 0}.share button{background:transparent;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:8px}.footer{display:flex;justify-content:center;gap:7px;align-items:center;margin-top:20px;color:#748094;font-size:11px;letter-spacing:.12em}.footer b{color:var(--accent)}
+    .qr-panel{display:none;margin-top:18px;padding:16px;border:1px solid #ffffff20;border-radius:16px;background:#080d16}.qr-panel.open{display:block}.qr-panel img{width:180px;height:180px;background:#fff;border-radius:8px;padding:8px}.qr-panel p{font-size:12px;color:var(--muted)}
+    @media(max-width:380px){.card{padding:25px 16px 20px}h1{font-size:24px}.actions{gap:8px}.action{font-size:12px}}
+  </style>
+</head>
+<body>
+<main class="shell">
+  <header class="top"><span class="brand">BIZMINDMAKERS</span><button class="lang" id="langToggle" type="button" aria-label="Change language">English</button></header>
+  <article class="card" style="--primary:{{ theme.primary_color|default:'#0B1F3A' }};--accent:{{ theme.accent_color|default:'#D4AF37' }}">
+    {% if card.avatar_url %}<img class="avatar" src="{{ card.avatar_url }}" alt="{{ card.display_name }}" referrerpolicy="no-referrer" loading="lazy">{% else %}<div class="avatar-fallback" aria-hidden="true">{{ card.display_name|first|upper }}</div>{% endif %}
+    <h1>{{ card.display_name }}</h1>
+    {% if card.job_title %}<p class="role">{{ card.job_title }}</p>{% endif %}
+    {% if card.company %}<p class="company">{{ card.company }}</p>{% endif %}
+    {% if card.show_address and card.city or card.show_address and card.country %}<p class="location">{% if card.city %}{{ card.city }}{% endif %}{% if card.city and card.country %}، {% endif %}{% if card.country %}{{ card.country }}{% endif %}</p>{% endif %}
+    {% if card.bio %}<p class="bio">{{ card.bio }}</p>{% endif %}
+    <div class="actions">
+      {% if card.show_phone and card.phone %}<a class="action primary" href="tel:{{ card.phone|urlencode }}"><span data-ar="اتصال" data-en="Call">اتصال</span></a>{% endif %}
+      {% if card.show_phone and card.whatsapp %}<a class="action" href="https://wa.me/{{ card.whatsapp|cut:'+'|cut:' '|cut:'-' }}" target="_blank" rel="noopener noreferrer"><span data-ar="واتساب" data-en="WhatsApp">واتساب</span></a>{% endif %}
+      {% if card.show_email and card.email %}<a class="action" href="mailto:{{ card.email }}"><span data-ar="البريد الإلكتروني" data-en="Email">البريد الإلكتروني</span></a>{% endif %}
+      {% if card.website %}<a class="action" href="{{ card.website }}" target="_blank" rel="noopener noreferrer"><span data-ar="الموقع الإلكتروني" data-en="Website">الموقع الإلكتروني</span></a>{% endif %}
+    </div>
+    {% if links %}<nav class="links" aria-label="Social links">{% for link in links %}<a class="link" href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% endfor %}</nav>{% endif %}
+    <div class="actions">
+      <a class="action primary" href="{{ vcard_url }}"><span data-ar="حفظ جهة الاتصال" data-en="Save Contact">حفظ جهة الاتصال</span></a>
+      <button class="action" id="showQr" type="button"><span data-ar="عرض رمز QR" data-en="Show QR Code">عرض رمز QR</span></button>
+    </div>
+    <section class="qr-panel" id="qrPanel" aria-live="polite">
+      <img src="{{ qr_url }}" alt="QR code for {{ card.display_name }}">
+      <p data-ar="امسح الرمز لفتح البطاقة أو اكتب رابط البطاقة على شريحة NFC" data-en="Scan to open this card, or write its URL to an NFC tag">امسح الرمز لفتح البطاقة أو اكتب رابط البطاقة على شريحة NFC</p>
+    </section>
+    <div class="share"><button id="shareCard" type="button" data-ar="مشاركة البطاقة" data-en="Share Card">مشاركة البطاقة</button><button id="copyCard" type="button" data-ar="نسخ الرابط" data-en="Copy Link">نسخ الرابط</button></div>
+  </article>
+  <footer class="footer"><span>SMART DIGITAL IDENTITY</span><b>•</b><span>BIZMINDMAKERS</span></footer>
+</main>
+<script>
+(function(){
+ const toggle=document.getElementById('langToggle');
+ let lang='ar';
+ function setLang(next){lang=next;document.documentElement.lang=next;document.documentElement.dir=next==='ar'?'rtl':'ltr';document.querySelectorAll('[data-ar][data-en]').forEach(el=>{el.textContent=el.dataset[next]});toggle.textContent=next==='ar'?'English':'العربية';}
+ toggle.addEventListener('click',()=>setLang(lang==='ar'?'en':'ar'));
+ document.getElementById('showQr').addEventListener('click',()=>document.getElementById('qrPanel').classList.toggle('open'));
+ const url={{ public_url|escapejs }};
+ document.getElementById('copyCard').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(url);document.getElementById('copyCard').textContent=lang==='ar'?'تم النسخ':'Copied';}catch(e){window.prompt(lang==='ar'?'انسخ الرابط':'Copy this link',url);}});
+ document.getElementById('shareCard').addEventListener('click',async()=>{if(navigator.share){try{await navigator.share({title:document.title,url});}catch(e){}}else{try{await navigator.clipboard.writeText(url);document.getElementById('shareCard').textContent=lang==='ar'?'تم نسخ الرابط':'Link copied';}catch(e){window.prompt('Share',url);}}});
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import IntegrityError
 from django.http import HttpResponse
+from django.shortcuts import render
 from django.shortcuts import get_object_or_404
 import qrcode
 from qrcode.image.svg import SvgPathImage
@@ -263,3 +264,22 @@ class PublicCardVCardView(APIView):
         response = HttpResponse(body, content_type="text/vcard; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="{card.slug}.vcf"'
         return response
+
+
+
+class PublicCardPageView(APIView):
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, slug):
+        card = _get_published_card(slug)
+        theme = getattr(card, "theme", None)
+        context = {
+            "card": card,
+            "theme": theme,
+            "links": card.links.filter(is_active=True),
+            "public_url": f"{settings.CARD_PUBLIC_BASE_URL}/{card.slug}/",
+            "qr_url": f"/api/v1/cards/public/cards/{card.slug}/qr.svg",
+            "vcard_url": f"/api/v1/cards/public/cards/{card.slug}/vcard/",
+        }
+        return render(request, "cards/public_card.html", context)

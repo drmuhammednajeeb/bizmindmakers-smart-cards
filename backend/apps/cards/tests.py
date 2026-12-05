@@ -299,3 +299,73 @@ class PublicCardExportTests(TestCase):
         self.card.save(update_fields=["status"])
         response = APIClient().get(f"/api/v1/cards/public/cards/{self.card.slug}/vcard/")
         self.assertEqual(response.status_code, 404)
+
+
+
+@override_settings(CARD_PUBLIC_BASE_URL="https://cards.example.test/c")
+class PublicCardPageTests(TestCase):
+    def setUp(self):
+        self.organization = Organization.objects.create(name="Public Clinic", slug="public-clinic")
+        self.card = Card.objects.create(
+            organization=self.organization,
+            title="Public Profile",
+            slug="public-profile",
+            status=Card.Status.PUBLISHED,
+            display_name="Dr Public",
+            job_title="Consultant",
+            company="Public Health",
+            bio="<script>alert('xss')</script>Trusted care",
+            email="private@example.com",
+            phone="+966500000000",
+            whatsapp="+966511111111",
+            website="https://example.com",
+            show_email=False,
+            show_phone=False,
+        )
+        CardTheme.objects.create(card=self.card)
+        self.active_link = CardLink.objects.create(
+            card=self.card,
+            kind=CardLink.Kind.LINKEDIN,
+            label="LinkedIn",
+            url="https://www.linkedin.com/in/example",
+        )
+        CardLink.objects.create(
+            card=self.card,
+            kind=CardLink.Kind.INSTAGRAM,
+            label="Hidden Link",
+            url="https://www.instagram.com/example",
+            is_active=False,
+        )
+
+    def test_published_card_has_rendered_arabic_first_public_page(self):
+        response = self.client.get("/c/public-profile/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Dr Public")
+        self.assertContains(response, 'lang="ar"')
+        self.assertContains(response, "https://cards.example.test/c/public-profile/")
+        self.assertContains(response, "/api/v1/cards/public/cards/public-profile/qr.svg")
+        self.assertContains(response, "/api/v1/cards/public/cards/public-profile/vcard/")
+        self.assertContains(response, "LinkedIn")
+        self.assertNotContains(response, "Hidden Link")
+        self.assertNotContains(response, "private@example.com")
+        self.assertNotContains(response, "+966500000000")
+
+    def test_unpublished_card_page_is_not_found(self):
+        self.card.status = Card.Status.DRAFT
+        self.card.save(update_fields=["status"])
+        self.assertEqual(self.client.get("/c/public-profile/").status_code, 404)
+
+    def test_archived_card_page_is_not_found(self):
+        self.card.is_archived = True
+        self.card.save(update_fields=["is_archived"])
+        self.assertEqual(self.client.get("/c/public-profile/").status_code, 404)
+
+    def test_inactive_organization_card_page_is_not_found(self):
+        self.organization.is_active = False
+        self.organization.save(update_fields=["is_active"])
+        self.assertEqual(self.client.get("/c/public-profile/").status_code, 404)
+
+    def test_public_page_escapes_user_supplied_markup(self):
+        response = self.client.get("/c/public-profile/")
+        self.assertNotContains(response, "<script>alert('xss')</script>")
+        self.assertContains(response, "&lt;script&gt;")
