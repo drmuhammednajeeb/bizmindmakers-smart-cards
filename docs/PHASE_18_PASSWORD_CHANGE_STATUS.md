@@ -1,7 +1,7 @@
 # Phase 18 — Authenticated Password Change
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** API, dashboard form, and tests committed; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47492052223.
 
 ## Changes
 - Added an authenticated password-change endpoint requiring the current password.
@@ -15,4 +15,4 @@
 - `POST /api/v1/auth/password-change/`
 
 ## Verification
-Tests cover successful change, incorrect current password, authentication requirement, and session continuity. CI result is pending.
+GitHub Actions run **47492052223** passed on commit `ba4ad94cc0728a7bddb7539b3af2bbeaecafd3ca` using PostgreSQL 16. All **94 tests** passed (`Ran 94 tests`, `OK`), including successful change, incorrect current password, authentication requirement, and session continuity.
