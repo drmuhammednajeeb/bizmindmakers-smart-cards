@@ -7,6 +7,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
+from django.db import IntegrityError
 from django.http import Http404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -94,11 +95,18 @@ class RegisterView(APIView):
                 status=status.HTTP_202_ACCEPTED,
             )
 
-        user = User.objects.create_user(
-            email=email,
-            password=serializer.validated_data["password"],
-            display_name=serializer.validated_data["display_name"],
-        )
+        try:
+            user = User.objects.create_user(
+                email=email,
+                password=serializer.validated_data["password"],
+                display_name=serializer.validated_data["display_name"],
+            )
+        except IntegrityError:
+            return Response(
+                {"detail": "If registration can proceed, verification instructions will be sent."},
+                status=status.HTTP_202_ACCEPTED,
+            )
+
         try:
             _send_verification_email(user)
         except Exception:
