@@ -59,8 +59,8 @@ class Invitation(models.Model):
     class Meta:
         ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=["tenant", "email"]),
-            models.Index(fields=["expires_at", "accepted_at", "revoked_at"]),
+            models.Index(fields=["tenant", "email"], name="org_inv_tenant_email_idx"),
+            models.Index(fields=["expires_at", "accepted_at", "revoked_at"], name="org_inv_status_exp_idx"),
         ]
 
     def __str__(self):
@@ -83,7 +83,7 @@ class MembershipAuditEvent(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["tenant", "-created_at"])]
+        indexes = [models.Index(fields=["tenant", "-created_at"], name="org_audit_tenant_created_idx")]
 
     def __str__(self):
         return f"{self.tenant_id}:{self.action}:{self.created_at}"
