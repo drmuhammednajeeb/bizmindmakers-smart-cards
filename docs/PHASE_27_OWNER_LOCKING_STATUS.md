@@ -1,10 +1,10 @@
-# Phase 26 — Serialize Organization Owner Changes
+# Phase 27 — Serialize Organization Owner Changes
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Organization-row locking added to owner role changes and membership deactivation; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47494491312.
 
 ## Finding
-The previous implementation locked target membership rows before counting active owners. Concurrent requests targeting different owner rows could contend in inconsistent lock order. The invariant should be serialized at the organization boundary.
+The previous implementation locked target membership rows before counting active owners. Concurrent requests targeting different owner rows could contend in inconsistent lock order.
 
 ## Changes
 - Owner/admin membership role changes and membership deactivation now lock the active organization row first inside the existing database transaction.
@@ -13,4 +13,4 @@ The previous implementation locked target membership rows before counting active
 - This preserves the rule that every active organization must retain at least one active owner.
 
 ## Verification
-CI result is pending. No schema migration or public API contract change.
+GitHub Actions run **47494491312** passed on commit `2e23f11912719127412411d958971bc42d6a6757` using PostgreSQL 16. All **106 tests** passed, including the existing owner-role boundary and last-owner protection tests. No schema migration was required.
