@@ -16,9 +16,7 @@ class TenantMembershipPermission(BasePermission):
         if tenant is None:
             return False
         view.tenant_membership = get_membership_or_404(
-            user=request.user,
-            tenant_id=tenant.id,
-            minimum_role=self.minimum_role,
+            user=request.user, tenant_id=tenant.id, minimum_role=self.minimum_role,
         )
         return True
 
@@ -29,3 +27,7 @@ class TenantEditorPermission(TenantMembershipPermission):
 
 class TenantAdminPermission(TenantMembershipPermission):
     minimum_role = Membership.Role.ADMIN
+
+
+class TenantOwnerPermission(TenantMembershipPermission):
+    minimum_role = Membership.Role.OWNER
