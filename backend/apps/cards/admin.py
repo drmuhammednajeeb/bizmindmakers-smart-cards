@@ -10,6 +10,9 @@ class ReadOnlyInlineMixin:
     def has_add_permission(self, request, obj=None):
         return False
 
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 class CardLinkInline(ReadOnlyInlineMixin, admin.TabularInline):
     model = CardLink
