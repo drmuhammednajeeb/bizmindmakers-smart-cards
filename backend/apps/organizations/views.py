@@ -1,11 +1,19 @@
 from django.db import transaction
 from django.shortcuts import get_object_or_404
-from rest_framework import generics, permissions
+from rest_framework import permissions
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
 from .access import get_accessible_organizations, get_active_membership_or_404
 from .models import Membership, Organization
-from .serializers import OrganizationCreateSerializer, OrganizationSerializer
+from .serializers import (
+    MembershipRoleUpdateSerializer,
+    OrganizationCreateSerializer,
+    OrganizationMemberSerializer,
+    OrganizationSerializer,
+)
+
 
 class OrganizationListCreateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -44,3 +52,97 @@ class OrganizationDetailView(APIView):
         data = OrganizationSerializer(membership.organization).data
         data["role"] = membership.role
         return Response(data)
+
+
+class OrganizationMembersView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, organization_id):
+        get_active_membership_or_404(
+            user=request.user,
+            organization_id=organization_id,
+        )
+        members = Membership.objects.filter(
+            organization_id=organization_id,
+            is_active=True,
+            organization__is_active=True,
+        ).select_related("user").order_by("created_at", "id")
+        return Response(OrganizationMemberSerializer(members, many=True).data)
+
+
+class OrganizationMemberDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def _get_actor_membership(self, request, organization_id):
+        return get_active_membership_or_404(
+            user=request.user,
+            organization_id=organization_id,
+            roles=[Membership.Role.OWNER, Membership.Role.ADMIN],
+        )
+
+    def _get_target(self, organization_id, membership_id, *, lock=False):
+        queryset = Membership.objects.filter(
+            organization_id=organization_id,
+            organization__is_active=True,
+        )
+        if lock:
+            queryset = queryset.select_for_update()
+        return get_object_or_404(queryset, id=membership_id)
+
+    @transaction.atomic
+    def patch(self, request, organization_id, membership_id):
+        actor = self._get_actor_membership(request, organization_id)
+        target = self._get_target(organization_id, membership_id, lock=True)
+
+        if target.user_id == request.user.id:
+            raise PermissionDenied("You cannot change your own membership role.")
+
+        serializer = MembershipRoleUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        new_role = serializer.validated_data["role"]
+
+        if actor.role == Membership.Role.ADMIN and target.role in {
+            Membership.Role.OWNER,
+            Membership.Role.ADMIN,
+        }:
+            raise PermissionDenied("Admins may manage editor and viewer memberships only.")
+
+        if target.role == Membership.Role.OWNER and new_role != Membership.Role.OWNER:
+            owner_count = Membership.objects.select_for_update().filter(
+                organization_id=organization_id,
+                role=Membership.Role.OWNER,
+                is_active=True,
+            ).count()
+            if owner_count <= 1:
+                raise PermissionDenied("An organization must retain at least one active owner.")
+
+        target.role = new_role
+        target.save(update_fields=["role"])
+        return Response(OrganizationMemberSerializer(target).data)
+
+    @transaction.atomic
+    def delete(self, request, organization_id, membership_id):
+        actor = self._get_actor_membership(request, organization_id)
+        target = self._get_target(organization_id, membership_id, lock=True)
+
+        if target.user_id == request.user.id:
+            raise PermissionDenied("You cannot remove your own membership.")
+
+        if actor.role == Membership.Role.ADMIN and target.role in {
+            Membership.Role.OWNER,
+            Membership.Role.ADMIN,
+        }:
+            raise PermissionDenied("Admins may remove editor and viewer memberships only.")
+
+        if target.role == Membership.Role.OWNER:
+            owner_count = Membership.objects.select_for_update().filter(
+                organization_id=organization_id,
+                role=Membership.Role.OWNER,
+                is_active=True,
+            ).count()
+            if owner_count <= 1:
+                raise PermissionDenied("An organization must retain at least one active owner.")
+
+        target.is_active = False
+        target.save(update_fields=["is_active"])
+        return Response(status=204)
