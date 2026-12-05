@@ -1,7 +1,7 @@
 # Phase 21 — Django Admin Data Integrity Hardening
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Read-only admin controls and tests committed; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47493091168.
 
 ## Changes
 - Organization and membership records are read-only in Django Admin; creation and changes remain on the audited tenant APIs.
@@ -12,4 +12,4 @@
 - Added tests to verify add/delete restrictions and read-only membership inline behavior.
 
 ## Verification
-CI result is pending. This change does not alter database schema or production data.
+GitHub Actions run **47493091168** passed on commit `501b924f04bd44a55a974ed77918525bd151c239` using PostgreSQL 16. All **100 tests** passed (`Ran 100 tests`, `OK`), including checks for denied direct creation/deletion and read-only membership inline behavior. This change does not alter database schema or production data.
