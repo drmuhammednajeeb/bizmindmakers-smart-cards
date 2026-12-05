@@ -2,7 +2,10 @@ from django.contrib import admin
 from django.urls import path
 
 from apps.accounts.views import CurrentUserView, LoginView, LogoutView, RegisterView, csrf_cookie
-from apps.cards.views import TenantCardDetailView, TenantCardListCreateView
+from apps.cards.views import (
+    PublicCardDetailView, TenantCardDetailView, TenantCardLinkDetailView,
+    TenantCardLinkListCreateView, TenantCardListCreateView,
+)
 from apps.organizations.views import (
     AcceptInvitationView, TenantDetailView, TenantInvitationListCreateView,
     TenantInvitationRevokeView, TenantMemberListView, TenantMembershipDetailView,
@@ -16,6 +19,7 @@ urlpatterns = [
     path("api/auth/logout/", LogoutView.as_view(), name="auth-logout"),
     path("api/auth/me/", CurrentUserView.as_view(), name="auth-me"),
     path("api/invitations/accept/", AcceptInvitationView.as_view(), name="invitation-accept"),
+    path("api/public/cards/<slug:slug>/", PublicCardDetailView.as_view(), name="public-card-detail"),
     path("api/tenants/<slug:tenant_slug>/", TenantDetailView.as_view(), name="tenant-detail"),
     path("api/tenants/<slug:tenant_slug>/members/", TenantMemberListView.as_view(), name="tenant-members"),
     path("api/tenants/<slug:tenant_slug>/members/<int:membership_id>/", TenantMembershipDetailView.as_view(), name="tenant-membership-detail"),
@@ -23,4 +27,6 @@ urlpatterns = [
     path("api/tenants/<slug:tenant_slug>/invitations/<int:invitation_id>/revoke/", TenantInvitationRevokeView.as_view(), name="tenant-invitation-revoke"),
     path("api/tenants/<slug:tenant_slug>/cards/", TenantCardListCreateView.as_view(), name="tenant-card-list"),
     path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/", TenantCardDetailView.as_view(), name="tenant-card-detail"),
+    path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/links/", TenantCardLinkListCreateView.as_view(), name="tenant-card-links"),
+    path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/links/<int:link_id>/", TenantCardLinkDetailView.as_view(), name="tenant-card-link-detail"),
 ]
