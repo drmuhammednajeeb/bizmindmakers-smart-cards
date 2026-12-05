@@ -253,6 +253,52 @@ class AccountAuthenticationTests(TestCase):
         self.assertTrue(user.check_password(new_password))
         self.assertFalse(user.check_password(STRONG_PASSWORD))
 
+    def test_authenticated_user_can_change_password_without_losing_session(self):
+        user = User.objects.create_user(
+            email="change-password@example.com",
+            password=STRONG_PASSWORD,
+            email_verified_at=timezone.now(),
+        )
+        self.csrf_client.force_login(user)
+        headers = self._csrf_headers(self.csrf_client)
+        new_password = "Brand-New-Strong-Password-2026!"
+        response = self.csrf_client.post(
+            "/api/v1/auth/password-change/",
+            {"current_password": STRONG_PASSWORD, "new_password": new_password},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(new_password))
+        self.assertEqual(self.csrf_client.get("/api/v1/auth/me/").status_code, 200)
+
+    def test_password_change_rejects_incorrect_current_password(self):
+        user = User.objects.create_user(
+            email="change-password@example.com",
+            password=STRONG_PASSWORD,
+            email_verified_at=timezone.now(),
+        )
+        self.csrf_client.force_login(user)
+        headers = self._csrf_headers(self.csrf_client)
+        response = self.csrf_client.post(
+            "/api/v1/auth/password-change/",
+            {"current_password": "Wrong-Current-Password!", "new_password": "Brand-New-Strong-Password-2026!"},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 400)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(STRONG_PASSWORD))
+
+    def test_password_change_requires_authentication(self):
+        response = self.client.post(
+            "/api/v1/auth/password-change/",
+            {"current_password": STRONG_PASSWORD, "new_password": "Brand-New-Strong-Password-2026!"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
     def test_anonymous_user_cannot_read_current_profile(self):
         response = self.client.get("/api/v1/auth/me/")
         self.assertEqual(response.status_code, 403)

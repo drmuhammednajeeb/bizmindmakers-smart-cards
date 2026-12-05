@@ -12,7 +12,7 @@
 <div id="flowPanel" class="notice hidden"><h3 id="flowTitle">إكمال العملية</h3><form id="resetConfirmForm" class="hidden"><input type="hidden" name="uid"><input type="hidden" name="token"><div class="field"><label>كلمة المرور الجديدة</label><input name="new_password" type="password" minlength="10" required></div><button>تحديث كلمة المرور</button></form></div>
 <div id="authNotice" class="notice hidden"></div></section>
 <section id="workspace" class="hidden">
-<div class="panel"><div class="row"><div><h1>لوحة العميل</h1><div id="userEmail" class="muted"></div></div><button id="logout" class="secondary">تسجيل الخروج</button></div><div class="divider"></div>
+<div class="panel"><div class="row"><div><h1>لوحة العميل</h1><div id="userEmail" class="muted"></div></div><button id="logout" class="secondary">تسجيل الخروج</button></div><details><summary>تغيير كلمة المرور</summary><form id="passwordChangeForm"><div class="grid"><div class="field"><label>كلمة المرور الحالية</label><input name="current_password" type="password" autocomplete="current-password" required></div><div class="field"><label>كلمة المرور الجديدة</label><input name="new_password" type="password" minlength="10" autocomplete="new-password" required></div></div><button class="secondary">تحديث كلمة المرور</button></form></details><div class="divider"></div>
 <div class="row"><label for="orgSelect">المؤسسة</label><select id="orgSelect" style="max-width:320px"></select><button id="toggleOrg" class="secondary">+ مؤسسة جديدة</button></div>
 <form id="orgForm" class="hidden"><div class="grid"><div class="field"><label>اسم المؤسسة</label><input name="name" required></div><div class="field"><label>الرابط المختصر</label><input name="slug" pattern="[a-z0-9-]+" required></div></div><button>إنشاء المؤسسة</button></form></div>
 <div class="panel"><div class="row"><h2>بطاقاتي</h2><span id="count" class="small"></span></div><div id="cards" class="cards"></div></div>
@@ -51,6 +51,7 @@ async function session(){try{const u=await api('/api/v1/auth/me/');S.user=u;$('a
 $('loginForm').onsubmit=async e=>{e.preventDefault();try{const d=formData(e.target);await api('/api/v1/auth/login/',{method:'POST',body:d});await session()}catch(x){note('authNotice',x.message)}};
 $('registerForm').onsubmit=async e=>{e.preventDefault();try{const d=formData(e.target);const r=await api('/api/v1/auth/register/',{method:'POST',body:d});note('authNotice',r.detail)}catch(x){note('authNotice',x.message)}};
 $('logout').onclick=async()=>{try{await api('/api/v1/auth/logout/',{method:'POST'});location.reload()}catch(e){note('cardNotice',e.message)}};
+$('passwordChangeForm').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/v1/auth/password-change/',{method:'POST',body:formData(e.target)});e.target.reset();note('cardNotice',r.detail)}catch(x){note('cardNotice',x.message)}};
 $('toggleOrg').onclick=()=>$('orgForm').classList.toggle('hidden');
 $('orgForm').onsubmit=async e=>{e.preventDefault();try{const o=await api('/api/v1/organizations/',{method:'POST',body:formData(e.target)});e.target.reset();e.target.classList.add('hidden');await orgs(o.id)}catch(x){note('cardNotice',x.message)}};
 $('orgSelect').onchange=async e=>{S.org=S.orgs.find(o=>o.id===e.target.value);await loadCards()};
