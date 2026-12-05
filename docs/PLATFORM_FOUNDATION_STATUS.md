@@ -18,7 +18,7 @@ Base: `preview/visual-card-v1`
 - Added CI-only test credentials; no production secrets or customer data are included.
 
 ## Verification — confirmed successful
-GitHub Actions run: [Backend Validation #13](https://github.com/drmuhammednajeeb/bizmindmakers-smart-cards/actions/runs/47567407288)
+GitHub Actions run: [Backend Validation #15](https://github.com/drmuhammednajeeb/bizmindmakers-smart-cards/actions/runs/47567407288)
 Commit: `2e35cb3d5fbefd65116997d1c815ef917be61c3e`
 
 All required steps completed successfully:
