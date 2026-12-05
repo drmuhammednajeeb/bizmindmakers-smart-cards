@@ -20,7 +20,7 @@ A multi-tenant digital business card platform with QR codes, NFC-compatible link
 - Local development and portable deployment: Docker is planned, not yet configured.
 - GitHub Actions: preview deployment workflow exists but its first run failed; no live deployment is claimed.
 
-The Django/PostgreSQL backend foundation is implemented under `backend/`. Session-based browser authentication, CSRF protection, tenant workspace access, tenant-scoped card CRUD, member management, seven-day single-use invitations, and membership audit events are implemented and validated by 36 CI tests against PostgreSQL 16. Invitation tokens are hashed at rest and acceptance is bound to the invited account email. Invitation email delivery and the frontend flow are not connected yet. This is a development foundation, not a production deployment: email verification, password recovery, shared production throttling, deployment hardening, and a full security review remain outstanding. This supersedes the earlier Cloudflare Pages/Workers/D1 proposal in the initial architecture draft. No Supabase dependency is used.
+The Django/PostgreSQL backend foundation is implemented under `backend/`. It includes session authentication, CSRF protection, tenant-scoped card and link management, member management, hashed single-use invitations, membership audit events, and an anonymous public-card API with a strict response allow-list. Link destinations are validated by type; unpublished cards, inactive tenants, and hidden links are excluded from public responses. The current validated baseline passed 46 backend tests against PostgreSQL 16; later validator hardening and documentation changes are undergoing a fresh CI run. The UI, email delivery, QR/vCard production integration, and NFC device testing are not connected yet. This is a development foundation, not a production deployment. This supersedes the earlier Cloudflare Pages/Workers/D1 proposal in the initial architecture draft. No Supabase dependency is used.
 
 ## Security principles
 - Enforce tenant isolation on the server for every tenant-owned read and write.
@@ -44,7 +44,8 @@ The Django/PostgreSQL backend foundation is implemented under `backend/`. Sessio
 - [x] Generate and review initial database migrations
 - [x] Implement session authentication and server-side tenant-scoped card permissions (initial API)\n- [x] Implement workspace invitations, role management, and membership audit events
 - [ ] Build customer card editor and central admin workspace
-- [ ] Build public card API and connect the visual preview
+- [x] Build public card API (backend); connect the visual preview
+- [ ] Build tenant card-link editor and connect the public visual preview
 - [ ] QR and vCard production integration
 - [ ] NFC device testing
 - [ ] Automated security tests and deployment verification
