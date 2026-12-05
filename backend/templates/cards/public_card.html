@@ -6,6 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="{{ theme.primary_color|default:'#0B1F3A' }}">
   <meta name="description" content="{{ card.bio|default:card.display_name|truncatechars:155 }}">
+  <meta property="og:type" content="profile">
+  <meta property="og:site_name" content="BIZMINDMAKERS SMART CARDS">
+  <meta property="og:locale" content="ar_SA">
+  <meta property="og:title" content="{{ card.display_name }}{% if card.company %} — {{ card.company }}{% endif %}">
+  <meta property="og:description" content="{{ card.bio|default:card.display_name|truncatechars:155 }}">
+  <meta property="og:url" content="{{ public_url }}">
+  {% if card.avatar_url %}<meta property="og:image" content="{{ card.avatar_url }}">{% endif %}
+  <meta name="twitter:card" content="{% if card.avatar_url %}summary_large_image{% else %}summary{% endif %}">
+  <meta name="twitter:title" content="{{ card.display_name }}{% if card.company %} — {{ card.company }}{% endif %}">
+  <meta name="twitter:description" content="{{ card.bio|default:card.display_name|truncatechars:155 }}">
+  {% if card.avatar_url %}<meta name="twitter:image" content="{{ card.avatar_url }}">{% endif %}
+  <link rel="canonical" href="{{ public_url }}">
   <title>{{ card.display_name }}{% if card.company %} — {{ card.company }}{% endif %}</title>
   <style>
     :root{color-scheme:dark;--base:#070b14;--surface:#101827;--primary:{{ theme.primary_color|default:'#0B1F3A' }};--accent:{{ theme.accent_color|default:'#D4AF37' }};--text:#f5f2e9;--muted:#a9b3c3}

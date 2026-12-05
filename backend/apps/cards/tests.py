@@ -349,12 +349,24 @@ class PublicCardPageTests(TestCase):
         self.assertContains(response, "https://cards.example.test/c/public-profile/")
         self.assertContains(response, "/api/v1/cards/public/cards/public-profile/qr.svg")
         self.assertContains(response, "/api/v1/cards/public/cards/public-profile/vcard/")
+        self.assertContains(response, 'property="og:type" content="profile"')
+        self.assertContains(response, 'property="og:title" content="Dr Public — Public Health"')
+        self.assertContains(response, 'property="og:url" content="https://cards.example.test/c/public-profile/"')
+        self.assertContains(response, 'rel="canonical" href="https://cards.example.test/c/public-profile/"')
+        self.assertContains(response, 'name="twitter:card" content="summary"')
         self.assertContains(response, "LinkedIn")
         self.assertNotContains(response, "Hidden Link")
         self.assertNotContains(response, "private@example.com")
         self.assertNotContains(response, "+966500000000")
         self.assertNotContains(response, "King Road")
         self.assertNotContains(response, "View location on map")
+
+    def test_social_preview_uses_card_avatar_when_configured(self):
+        self.card.avatar_url = "https://cdn.example.test/profile.png"
+        self.card.save(update_fields=["avatar_url"])
+        response = self.client.get("/c/public-profile/")
+        self.assertContains(response, 'property="og:image" content="https://cdn.example.test/profile.png"')
+        self.assertContains(response, 'name="twitter:card" content="summary_large_image"')
 
     def test_public_page_shows_address_and_map_link_only_when_enabled(self):
         self.card.show_address = True
