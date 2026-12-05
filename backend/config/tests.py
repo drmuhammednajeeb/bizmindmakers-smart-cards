@@ -17,6 +17,7 @@ class ProductionSecurityHeaderTests(TestCase):
         SECURE_CROSS_ORIGIN_OPENER_POLICY="same-origin",
         SECURE_CONTENT_TYPE_NOSNIFF=True,
         X_FRAME_OPTIONS="DENY",
+        CONTENT_SECURITY_POLICY="default-src 'self'; object-src 'none'; frame-ancestors 'none'",
     )
     def test_https_response_contains_security_headers(self):
         response = self.client.get("/dashboard/", secure=True)
@@ -27,3 +28,4 @@ class ProductionSecurityHeaderTests(TestCase):
         self.assertEqual(response["Cross-Origin-Opener-Policy"], "same-origin")
         self.assertEqual(response["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response["X-Frame-Options"], "DENY")
+        self.assertEqual(response["Content-Security-Policy"], "default-src 'self'; object-src 'none'; frame-ancestors 'none'")
