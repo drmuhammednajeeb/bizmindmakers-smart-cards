@@ -1,9 +1,12 @@
 from urllib.parse import parse_qs, urlparse
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.http import Http404
-from django.test import TestCase, override_settings
+from django.db import close_old_connections
+from django.test import TestCase, TransactionTestCase, override_settings, skipUnlessDBFeature
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -483,3 +486,67 @@ class OperationalAdminReadOnlyTests(TestCase):
         self.assertFalse(inline.has_add_permission(self.request, None))
         self.assertFalse(inline.has_delete_permission(self.request, None))
         self.assertEqual(set(inline.readonly_fields), {"user", "role", "is_active", "created_at"})
+
+
+class ConcurrentOrganizationOwnerInvariantTests(TransactionTestCase):
+    reset_sequences = True
+
+    def setUp(self):
+        self.organization = Organization.objects.create(
+            name="Concurrent Owners Clinic",
+            slug="concurrent-owners-clinic",
+        )
+        self.owner_a = User.objects.create_user(
+            email="concurrent-owner-a@example.com", password="Strong-pass-123"
+        )
+        self.owner_b = User.objects.create_user(
+            email="concurrent-owner-b@example.com", password="Strong-pass-123"
+        )
+        Membership.objects.create(
+            organization=self.organization, user=self.owner_a, role=Membership.Role.OWNER
+        )
+        Membership.objects.create(
+            organization=self.organization, user=self.owner_b, role=Membership.Role.OWNER
+        )
+        self.members_url = f"/api/v1/organizations/{self.organization.id}/members/"
+
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_concurrent_owner_demotion_cannot_remove_both_owners(self):
+        barrier = Barrier(2)
+
+        def demote(actor_id, target_id):
+            close_old_connections()
+            try:
+                actor = User.objects.get(pk=actor_id)
+                client = APIClient()
+                client.force_authenticate(user=actor)
+                barrier.wait(timeout=10)
+                response = client.patch(
+                    f"{self.members_url}{target_id}/",
+                    {"role": Membership.Role.VIEWER},
+                    format="json",
+                )
+                return response.status_code
+            finally:
+                close_old_connections()
+
+        target_b = Membership.objects.get(
+            organization=self.organization, user=self.owner_b
+        ).pk
+        target_a = Membership.objects.get(
+            organization=self.organization, user=self.owner_a
+        ).pk
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(demote, self.owner_a.pk, target_b)
+            second = pool.submit(demote, self.owner_b.pk, target_a)
+            statuses = [first.result(timeout=30), second.result(timeout=30)]
+
+        self.assertEqual(statuses.count(200), 1, statuses)
+        self.assertEqual(
+            Membership.objects.filter(
+                organization=self.organization,
+                role=Membership.Role.OWNER,
+                is_active=True,
+            ).count(),
+            1,
+        )
