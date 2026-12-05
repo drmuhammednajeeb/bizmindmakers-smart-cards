@@ -1,7 +1,7 @@
 from django.contrib import admin
-from django.urls import path, re_path
+from django.urls import path
 
-from apps.cards.pages import public_card_page, workspace_page
+from apps.cards.pages import home_page, public_card_page, workspace_page
 
 from apps.accounts.views import CurrentUserView, LoginView, LogoutView, RegisterView, csrf_cookie
 from apps.cards.views import (
@@ -14,6 +14,7 @@ from apps.organizations.views import (
 )
 
 urlpatterns = [
+    path("", home_page, name="home"),
     path("workspace/<slug:tenant_slug>/", workspace_page, name="workspace-page"),
     path("c/<slug:slug>/", public_card_page, name="public-card-page"),
     path("admin/", admin.site.urls),
