@@ -90,6 +90,33 @@ class AccountAuthenticationTests(TestCase):
         user = User.objects.get(email="new@example.com")
         self.assertIsNotNone(user.email_verified_at)
 
+    def test_resend_verification_sends_new_token_without_disclosing_account_state(self):
+        headers = self._csrf_headers(self.client)
+        pending = User.objects.create_user(
+            email="pending@example.com",
+            password=STRONG_PASSWORD,
+        )
+        response = self.client.post(
+            "/api/v1/auth/verification/resend/",
+            {"email": pending.email},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+
+        pending.email_verified_at = timezone.now()
+        pending.save(update_fields=["email_verified_at"])
+        verified_response = self.client.post(
+            "/api/v1/auth/verification/resend/",
+            {"email": pending.email},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(verified_response.status_code, 200)
+        self.assertEqual(response.data["detail"], verified_response.data["detail"])
+        self.assertEqual(len(mail.outbox), 1)
+
     def test_invalid_verification_token_is_rejected(self):
         headers = self._csrf_headers(self.client)
         response = self.client.post(
