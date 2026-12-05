@@ -1,7 +1,7 @@
 # Phase 29 — Concurrent Owner-Change Regression Test
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** PostgreSQL concurrency regression test committed; CI verification pending.
+**Status:** Verified by GitHub Actions run 47495248631.
 
 ## Test
 - Uses two active organization owners and two simultaneous API requests, each attempting to demote the other owner.
@@ -10,4 +10,4 @@
 - Runs only on database engines that support `SELECT FOR UPDATE`; the CI PostgreSQL 16 service supports this feature.
 
 ## Verification
-CI result is pending. This test exercises the organization-row lock added in Phase 27.
+GitHub Actions run **47495248631** passed on commit `9fd6cfcd98cc95fd5a9ac699768ca0001b7f55ae` using PostgreSQL 16. All **108 tests** passed (`Ran 108 tests`, `OK`), including the concurrent owner-demotion test.

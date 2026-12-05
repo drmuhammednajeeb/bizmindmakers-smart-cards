@@ -1,7 +1,7 @@
 # Phase 27 — Serialize Organization Owner Changes
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Verified by GitHub Actions run 47494491312.
+**Status:** Verified by GitHub Actions run 47495248631.
 
 ## Finding
 The previous implementation locked target membership rows before counting active owners. Concurrent requests targeting different owner rows could contend in inconsistent lock order.
@@ -13,4 +13,4 @@ The previous implementation locked target membership rows before counting active
 - This preserves the rule that every active organization must retain at least one active owner.
 
 ## Verification
-GitHub Actions run **47494491312** passed on commit `2e23f11912719127412411d958971bc42d6a6757` using PostgreSQL 16. All **106 tests** passed, including the existing owner-role boundary and last-owner protection tests. No schema migration was required.
+GitHub Actions run **47495248631** passed on commit `9fd6cfcd98cc95fd5a9ac699768ca0001b7f55ae` using PostgreSQL 16. All **108 tests** passed, including the existing owner-role boundary and last-owner protection tests plus the new simultaneous two-owner demotion regression test. No schema migration was required.
