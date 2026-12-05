@@ -51,3 +51,11 @@ Do not use production credentials locally or commit `.env`. Vercel deployment is
 - `DB_CONN_MAX_AGE` controls Django's persistent database connection lifetime and defaults to `0`.
 - Keep it at `0` for the planned Vercel ASGI runtime. Django recommends disabling persistent connections in async mode; use a serverless-compatible provider pooler if connection pooling is required.
 - For production PostgreSQL, use the provider's pooled HTTPS/TLS connection details and require SSL (for example, `sslmode=require`). Never commit the database URL.
+
+## Vercel deployment notes
+
+This repository keeps Django inside the `backend/` directory. When importing the repository into Vercel, set the project's **Root Directory** to `backend` so Vercel detects `manage.py`, `requirements.txt`, `config/wsgi.py`, and `STATIC_ROOT` correctly. Current Vercel Django support can detect the framework and collect static files; a custom `api/index.py` or legacy rewrite configuration is not required for the documented zero-configuration path.
+
+For serverless PostgreSQL, configure a provider's pooled TLS connection string and set `DJANGO_DB_CONN_MAX_AGE=0` unless the provider's Django guidance specifies otherwise. The local example defaults to 60 seconds for a conventional persistent development server.
+
+**Commercial-use warning:** Vercel Hobby is for personal, non-commercial use. This platform is intended for commercial use, so do not deploy production on Hobby. Pro is a paid plan; if the budget must remain zero, choose a host whose current terms explicitly permit commercial workloads.

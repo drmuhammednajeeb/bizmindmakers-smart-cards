@@ -32,4 +32,4 @@
 - Vercel Hobby terms: https://vercel.com/legal/terms
 - Vercel pricing: https://vercel.com/pricing
 - Vercel Postgres / Marketplace: https://vercel.com/docs/postgres
-- Neon Free plan quotas: https://neon.com/docs/introduction/pro-plan
+- Neon Free plan quotas: https://neon.com/blog/neon-free-plan-1-gb-per-project
