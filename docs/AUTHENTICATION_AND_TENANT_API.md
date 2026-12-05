@@ -24,6 +24,13 @@ Returns a CSRF cookie. Read the cookie in the browser and send its value in the 
 | POST | `/api/auth/logout/` | Authenticated + CSRF | End current session |
 | GET | `/api/auth/me/` | Authenticated | Current user and active workspace memberships |
 | GET | `/api/tenants/{tenant_slug}/` | Active tenant member | Workspace summary and caller role |
+| GET | `/api/tenants/{tenant_slug}/members/` | Active tenant member | List workspace members without credential data |
+| PATCH | `/api/tenants/{tenant_slug}/members/{membership_id}/` | Admin or owner | Change a non-owner member role under the role hierarchy |
+| DELETE | `/api/tenants/{tenant_slug}/members/{membership_id}/` | Admin or owner | Deactivate a member; admins cannot deactivate peer admins |
+| GET | `/api/tenants/{tenant_slug}/invitations/` | Active tenant member | List pending, unexpired invitations |
+| POST | `/api/tenants/{tenant_slug}/invitations/` | Admin or owner | Create a seven-day invitation; admins may invite editor/viewer, owners may also invite admins |
+| POST | `/api/tenants/{tenant_slug}/invitations/{id}/revoke/` | Admin or owner | Revoke a pending invitation in this workspace |
+| POST | `/api/invitations/accept/` | Authenticated invited account | Accept a matching, valid, unused invitation |
 | GET | `/api/tenants/{tenant_slug}/cards/` | Viewer or higher | List cards belonging only to that tenant |
 | POST | `/api/tenants/{tenant_slug}/cards/` | Editor or higher | Create a card; tenant is assigned server-side |
 | GET | `/api/tenants/{tenant_slug}/cards/{id}/` | Active tenant member | Read a card in that tenant |
@@ -52,7 +59,7 @@ Registration validates the password using Django's configured validators. Accoun
 - Viewer: read.
 - Editor: read and create/update.
 - Admin and owner: read, create/update, and delete.
-- The global Django superuser remains an operational administrator and must be protected separately.
+- The global Django superuser remains an operational administrator and must be protected separately.\n- Owners can manage admin/editor/viewer memberships; admins can manage editor/viewer memberships and cannot modify peer admins. Owner memberships cannot be demoted or deactivated through these APIs. Ownership transfer is not implemented.\n- Invitation acceptance requires an authenticated account whose email matches the invitation. The invitation token is shown only in the creation response; only its SHA-256 digest is stored. Tokens expire after seven days and are single-use. Creating a replacement invitation revokes the previous pending invitation for the same email and workspace.\n- Membership changes and invitation creation, acceptance, and revocation create tenant-scoped audit events. There is not yet a read API for the audit log.
 
 ## Current controls and limits
 
@@ -69,7 +76,7 @@ Registration validates the password using Django's configured validators. Accoun
 - Password reset / recovery email delivery.
 - MFA, social login, API tokens, and third-party client auth.
 - Shared production cache, WAF, edge rate limiting, audit log, and security monitoring.
-- Invitation workflow and membership/role management endpoints.
+- Email verification and account activation workflow.\n- Password reset / recovery email delivery.\n- Email delivery for invitations: the API currently returns the one-time raw invitation token to the authorized inviter; an email provider and invitation-link frontend flow are not connected yet.
 - Production deployment, TLS termination, secret management, and penetration testing.
 
 Do not describe this foundation as production-ready until those items and the full security review are completed.
