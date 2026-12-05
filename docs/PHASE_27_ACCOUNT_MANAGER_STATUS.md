@@ -1,7 +1,7 @@
 # Phase 27 — Account Manager Validation
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Manager validation and tests committed; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47512017956 on PostgreSQL 16; CodeQL run 47512017960 also passed.
 
 ## Changes
 - User creation now normalizes and trims the email before checking whether it is empty.
@@ -10,4 +10,4 @@
 - Tests also exercise the account's email-verification property and string representation.
 
 ## Verification
-CI result and updated coverage are pending.
+All **129 tests passed** (`Ran 129 tests`, `OK`). Application-code coverage remains **95%** (1,260 statements; 57 missed), above the enforced 90% minimum. Email normalization and manager validation are now explicitly tested.
