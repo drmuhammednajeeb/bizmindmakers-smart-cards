@@ -83,6 +83,7 @@ class CardLinkManagementApiTests(TestCase):
             ("phone", "https://example.com"),
             ("email", "mailto:not-an-email"),
             ("website", "https://127.0.0.1/admin"),
+            ("website", "https://printer.local/admin"),
         ]
         for kind, url in cases:
             with self.subTest(kind=kind, url=url):
@@ -91,6 +92,17 @@ class CardLinkManagementApiTests(TestCase):
                 }, format="json")
                 self.assertEqual(response.status_code, 400)
         self.assertEqual(CardLink.objects.filter(card=self.card).count(), 0)
+
+    def test_accepts_valid_phone_and_email_link_schemes(self):
+        self.client.force_authenticate(self.editor)
+        phone = self.client.post(self.links_url, {
+            "kind": "phone", "label": "Call", "url": "tel:+966500000000",
+        }, format="json")
+        email = self.client.post(self.links_url, {
+            "kind": "email", "label": "Email", "url": "mailto:hello@example.com",
+        }, format="json")
+        self.assertEqual(phone.status_code, 201)
+        self.assertEqual(email.status_code, 201)
 
     def test_changing_kind_revalidates_existing_destination(self):
         link = CardLink.objects.create(
