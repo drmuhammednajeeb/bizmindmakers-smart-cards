@@ -407,6 +407,9 @@ class CustomerDashboardPageTests(TestCase):
         self.assertIn("csrftoken", response.cookies)
         self.assertContains(response, 'id="loginForm"')
         self.assertContains(response, 'id="workspace"')
+        self.assertContains(response, 'id="membersPanel"')
+        self.assertContains(response, 'id="memberList"')
+        self.assertContains(response, 'إدارة الصلاحيات')
 
     def test_dashboard_page_is_available_after_login(self):
         user = User.objects.create_user(email="dashboard@example.com", password="Strong-pass-123")
