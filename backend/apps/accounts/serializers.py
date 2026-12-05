@@ -49,7 +49,25 @@ class RegistrationSerializer(serializers.Serializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    workspaces = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ("id", "email", "first_name", "last_name", "date_joined")
+        fields = ("id", "email", "first_name", "last_name", "date_joined", "workspaces")
         read_only_fields = fields
+
+    def get_workspaces(self, obj):
+        memberships = (
+            Membership.objects.select_related("tenant")
+            .filter(user=obj, is_active=True, tenant__is_active=True)
+            .order_by("tenant__name")
+        )
+        return [
+            {
+                "id": item.tenant_id,
+                "name": item.tenant.name,
+                "slug": item.tenant.slug,
+                "role": item.role,
+            }
+            for item in memberships
+        ]
