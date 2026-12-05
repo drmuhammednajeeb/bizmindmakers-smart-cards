@@ -5,7 +5,7 @@ from apps.cards.pages import public_card_page, workspace_page
 
 from apps.accounts.views import CurrentUserView, LoginView, LogoutView, RegisterView, csrf_cookie
 from apps.cards.views import (
-    PublicCardDetailView, TenantCardDetailView, TenantCardLinkDetailView,
+    PublicCardAssetView, PublicCardDetailView, TenantCardDetailView, TenantCardLinkDetailView,
     TenantCardLinkListCreateView, TenantCardListCreateView,
 )
 from apps.organizations.views import (
@@ -24,6 +24,8 @@ urlpatterns = [
     path("api/auth/me/", CurrentUserView.as_view(), name="auth-me"),
     path("api/invitations/accept/", AcceptInvitationView.as_view(), name="invitation-accept"),
     path("api/public/cards/<slug:slug>/", PublicCardDetailView.as_view(), name="public-card-detail"),
+    path("api/public/cards/<slug:slug>/<str:asset>/", PublicCardAssetView.as_view(), {"asset": "qr"}, name="public-card-qr"),
+    path("api/public/cards/<slug:slug>/vcard/", PublicCardAssetView.as_view(), {"asset": "vcard"}, name="public-card-vcard"),
     path("api/tenants/<slug:tenant_slug>/", TenantDetailView.as_view(), name="tenant-detail"),
     path("api/tenants/<slug:tenant_slug>/members/", TenantMemberListView.as_view(), name="tenant-members"),
     path("api/tenants/<slug:tenant_slug>/members/<int:membership_id>/", TenantMembershipDetailView.as_view(), name="tenant-membership-detail"),
