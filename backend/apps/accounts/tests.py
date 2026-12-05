@@ -1,6 +1,7 @@
 from urllib.parse import parse_qs, urlparse
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -22,6 +23,7 @@ STRONG_PASSWORD = "V3ry-Strong-Card-Password-98!"
 )
 class AccountAuthenticationTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.client = APIClient()
         self.csrf_client = APIClient(enforce_csrf_checks=True)
 
