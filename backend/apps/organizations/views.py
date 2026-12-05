@@ -5,6 +5,8 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.platform.audit import record_audit
+
 from .access import get_accessible_organizations, get_active_membership_or_404
 from .models import Membership, Organization
 from .serializers import (
@@ -36,6 +38,8 @@ class OrganizationListCreateView(APIView):
             user=request.user,
             role=Membership.Role.OWNER,
         )
+        record_audit(actor=request.user, organization=organization, action="organization.created",
+                     target_type="organization", target_id=organization.id)
         data = OrganizationSerializer(organization).data
         data["role"] = Membership.Role.OWNER
         return Response(data, status=201)
@@ -118,8 +122,12 @@ class OrganizationMemberDetailView(APIView):
             if owner_count <= 1:
                 raise PermissionDenied("An organization must retain at least one active owner.")
 
+        old_role = target.role
         target.role = new_role
         target.save(update_fields=["role"])
+        record_audit(actor=request.user, organization=target.organization, action="membership.role_changed",
+                     target_type="membership", target_id=target.id,
+                     metadata={"from_role": old_role, "to_role": new_role})
         return Response(OrganizationMemberSerializer(target).data)
 
     @transaction.atomic
@@ -147,4 +155,6 @@ class OrganizationMemberDetailView(APIView):
 
         target.is_active = False
         target.save(update_fields=["is_active"])
+        record_audit(actor=request.user, organization=target.organization, action="membership.disabled",
+                     target_type="membership", target_id=target.id, metadata={"role": target.role})
         return Response(status=204)

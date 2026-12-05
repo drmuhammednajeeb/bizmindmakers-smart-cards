@@ -226,3 +226,43 @@ class OrganizationMemberManagementTests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 404)
+
+
+from apps.platform.models import AuditLog
+
+
+class OrganizationAuditTrailTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.owner = User.objects.create_user(email="audit-owner@example.com", password="Strong-pass-123")
+        self.editor = User.objects.create_user(email="audit-editor@example.com", password="Strong-pass-123")
+        self.organization = Organization.objects.create(name="Audit Members", slug="audit-members")
+        self.owner_membership = Membership.objects.create(
+            organization=self.organization, user=self.owner, role=Membership.Role.OWNER
+        )
+        self.editor_membership = Membership.objects.create(
+            organization=self.organization, user=self.editor, role=Membership.Role.EDITOR
+        )
+
+    def test_organization_creation_writes_audit_event(self):
+        self.client.force_authenticate(self.owner)
+        response = self.client.post(
+            "/api/v1/organizations/",
+            {"name": "New Audited Org", "slug": "new-audited-org"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(AuditLog.objects.filter(
+            action="organization.created", target_id=response.data["id"]
+        ).exists())
+
+    def test_membership_role_change_and_deactivation_are_audited(self):
+        self.client.force_authenticate(self.owner)
+        url = f"/api/v1/organizations/{self.organization.id}/members/{self.editor_membership.id}/"
+        changed = self.client.patch(url, {"role": Membership.Role.VIEWER}, format="json")
+        self.assertEqual(changed.status_code, 200)
+        event = AuditLog.objects.get(action="membership.role_changed", target_id=str(self.editor_membership.id))
+        self.assertEqual(event.metadata, {"from_role": "EDITOR", "to_role": "VIEWER"})
+        removed = self.client.delete(url)
+        self.assertEqual(removed.status_code, 204)
+        self.assertTrue(AuditLog.objects.filter(action="membership.disabled", target_id=str(self.editor_membership.id)).exists())
