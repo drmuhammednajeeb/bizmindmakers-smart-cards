@@ -24,11 +24,11 @@ Included:
 - Pages Functions health endpoint at `GET /api/health`.
 - Read-only public card endpoint at `GET /api/cards/:slug`.
 - Public endpoint returns only published cards under active tenants and only explicitly public contact fields/links.
-- Example Wrangler configuration with a database ID placeholder; no credentials or real IDs committed.
+- Example Wrangler configuration with a database ID placeholder; no credentials or real IDs committed.\n- Dependency-free Node tests for public card privacy, slug rejection, publication behavior, and health endpoint responses.\n- GitHub Actions workflow configured to run the test suite on pushes to the development branch and pull requests to main.
 
 Not yet completed:
 - D1 database creation and applying the migration in Cloudflare.
-- Runtime execution tests against a real D1 binding.
+- Runtime execution tests against a real D1 binding.\n- Confirmation of a completed GitHub Actions run; the repository currently has no run result available for this commit.
 - Authentication, sign-up, tenant creation, and role-based authorization.
 - Authenticated card creation/editing and persistent dashboard integration.
 - Public card frontend rendering from the API.
