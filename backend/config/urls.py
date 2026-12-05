@@ -1,5 +1,7 @@
 from django.contrib import admin
-from django.urls import path, re_path\n\nfrom apps.cards.pages import public_card_page, workspace_page
+from django.urls import path, re_path
+
+from apps.cards.pages import public_card_page, workspace_page
 
 from apps.accounts.views import CurrentUserView, LoginView, LogoutView, RegisterView, csrf_cookie
 from apps.cards.views import (
@@ -11,7 +13,9 @@ from apps.organizations.views import (
     TenantInvitationRevokeView, TenantMemberListView, TenantMembershipDetailView,
 )
 
-urlpatterns = [\n    path("workspace/<slug:tenant_slug>/", workspace_page, name="workspace-page"),\n    path("c/<slug:slug>/", public_card_page, name="public-card-page"),
+urlpatterns = [
+    path("workspace/<slug:tenant_slug>/", workspace_page, name="workspace-page"),
+    path("c/<slug:slug>/", public_card_page, name="public-card-page"),
     path("admin/", admin.site.urls),
     path("api/auth/csrf/", csrf_cookie, name="auth-csrf"),
     path("api/auth/register/", RegisterView.as_view(), name="auth-register"),
