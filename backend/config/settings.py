@@ -136,8 +136,20 @@ X_FRAME_OPTIONS = "DENY"
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"anon": os.environ.get("DRF_ANON_RATE", "20/hour")},
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": os.environ.get("DRF_ANON_RATE", "20/hour"),
+        "login": os.environ.get("DRF_LOGIN_RATE", "10/hour"),
+        "register": os.environ.get("DRF_REGISTER_RATE", "5/hour"),
+        "resend_verification": os.environ.get("DRF_RESEND_VERIFICATION_RATE", "5/hour"),
+        "password_reset": os.environ.get("DRF_PASSWORD_RESET_RATE", "5/hour"),
+        "password_reset_confirm": os.environ.get("DRF_PASSWORD_RESET_CONFIRM_RATE", "10/hour"),
+        "password_change": os.environ.get("DRF_PASSWORD_CHANGE_RATE", "10/hour"),
+        "invitation": os.environ.get("DRF_INVITATION_RATE", "20/hour"),
+    },
 }
 
 CONTENT_SECURITY_POLICY = os.environ.get(

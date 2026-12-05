@@ -199,6 +199,7 @@ User = get_user_model()
 
 
 class OrganizationInvitationListCreateView(APIView):
+    throttle_scope = "invitation"
     permission_classes = [permissions.IsAuthenticated]
 
     def _actor(self, request, organization_id):

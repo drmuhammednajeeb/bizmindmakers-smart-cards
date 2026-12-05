@@ -86,6 +86,7 @@ class CsrfTokenView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class RegisterView(APIView):
+    throttle_scope = "register"
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
 
@@ -129,6 +130,7 @@ class RegisterView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class ResendVerificationView(APIView):
+    throttle_scope = "resend_verification"
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
 
@@ -178,6 +180,7 @@ class VerifyEmailView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class LoginView(APIView):
+    throttle_scope = "login"
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
 
@@ -246,6 +249,7 @@ class CurrentUserView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class PasswordResetRequestView(APIView):
+    throttle_scope = "password_reset"
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
 
@@ -271,6 +275,7 @@ class PasswordResetRequestView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class PasswordResetConfirmView(APIView):
+    throttle_scope = "password_reset_confirm"
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
 
@@ -300,6 +305,7 @@ class PasswordResetConfirmView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class PasswordChangeView(APIView):
+    throttle_scope = "password_change"
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
