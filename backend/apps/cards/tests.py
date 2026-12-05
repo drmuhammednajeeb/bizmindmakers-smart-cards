@@ -197,6 +197,32 @@ class CardTenantAPITests(TestCase):
         )
         self.assertEqual(response.status_code, 404)
 
+    def test_link_update_is_written_to_audit_log(self):
+        from apps.platform.models import AuditLog
+
+        card = self.make_card()
+        link = CardLink.objects.create(
+            card=card,
+            kind=CardLink.Kind.LINKEDIN,
+            label="LinkedIn",
+            url="https://www.linkedin.com/in/before",
+        )
+        self.authenticate(self.owner)
+        response = self.client.patch(
+            f"{self.collection_url}{card.id}/links/{link.id}/",
+            {"label": "Professional Profile"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["label"], "Professional Profile")
+        event = AuditLog.objects.get(
+            action="card.link_updated",
+            target_type="card_link",
+            target_id=str(link.id),
+        )
+        self.assertEqual(event.organization_id, self.organization.id)
+        self.assertEqual(event.metadata["updated_fields"], ["label"])
+
     def test_theme_rejects_invalid_hex_colors(self):
         card = self.make_card()
         CardTheme.objects.create(card=card)

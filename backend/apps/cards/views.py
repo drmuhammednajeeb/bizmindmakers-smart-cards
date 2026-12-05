@@ -152,6 +152,16 @@ class CardLinkDetailView(APIView):
             serializer.save()
         except IntegrityError:
             return Response({"url": ["This link is already attached to the card."]}, status=400)
+        updated_fields = sorted(serializer.validated_data.keys())
+        if updated_fields:
+            record_audit(
+                actor=request.user,
+                organization=link.card.organization,
+                action="card.link_updated",
+                target_type="card_link",
+                target_id=str(link.id),
+                metadata={"card_id": str(link.card_id), "updated_fields": updated_fields},
+            )
         return Response(CardLinkSerializer(link).data)
 
     def delete(self, request, organization_id, card_id, link_id):
