@@ -219,3 +219,86 @@ class CardTenantAPITests(TestCase):
         self.assertEqual(response.data["email"], "doctor@example.com")
         self.assertEqual(response.data["phone"], "+966500000000")
         self.assertEqual(response.data["address"], "Jeddah")
+
+
+
+from django.test import override_settings
+
+
+@override_settings(CARD_PUBLIC_BASE_URL="https://cards.example.test/c")
+class PublicCardExportTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.organization = Organization.objects.create(name="Export Clinic", slug="export-clinic")
+        self.card = Card.objects.create(
+            organization=self.organization,
+            title="Export Card",
+            slug="export-card",
+            status=Card.Status.PUBLISHED,
+            display_name="Dr Example",
+            job_title="Consultant",
+            company="Example, Group",
+            bio="First line; second line",
+            email="doctor@example.com",
+            phone="+966500000000",
+            whatsapp="+966511111111",
+            website="https://example.com",
+            address="King Road",
+            city="Jeddah",
+            country="Saudi Arabia",
+            show_email=False,
+            show_phone=True,
+            show_address=False,
+        )
+        CardTheme.objects.create(card=self.card)
+
+    def test_public_api_returns_canonical_and_nfc_url_metadata(self):
+        response = APIClient().get(f"/api/v1/cards/public/cards/{self.card.slug}/")
+        self.assertEqual(response.status_code, 200)
+        expected = "https://cards.example.test/c/export-card/"
+        self.assertEqual(response.data["public_url"], expected)
+        self.assertEqual(response.data["nfc_url"], expected)
+        self.assertEqual(response.data["qr_url"], "/api/v1/cards/public/cards/export-card/qr.svg")
+        self.assertEqual(response.data["vcard_url"], "/api/v1/cards/public/cards/export-card/vcard/")
+
+    def test_qr_endpoint_returns_svg_for_published_card(self):
+        response = APIClient().get(f"/api/v1/cards/public/cards/{self.card.slug}/qr.svg")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/svg+xml")
+        self.assertIn(b"<svg", response.content)
+
+    def test_qr_endpoint_hides_unpublished_cards(self):
+        self.card.status = Card.Status.DRAFT
+        self.card.save(update_fields=["status"])
+        response = APIClient().get(f"/api/v1/cards/public/cards/{self.card.slug}/qr.svg")
+        self.assertEqual(response.status_code, 404)
+
+    def test_vcard_respects_contact_visibility_and_escapes_text(self):
+        response = APIClient().get(f"/api/v1/cards/public/cards/{self.card.slug}/vcard/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/vcard", response["Content-Type"])
+        body = response.content.decode("utf-8")
+        self.assertIn("BEGIN:VCARD\r\nVERSION:3.0", body)
+        self.assertIn("FN:Dr Example", body)
+        self.assertNotIn("doctor@example.com", body)
+        self.assertIn("TEL;TYPE=CELL:+966500000000", body)
+        self.assertIn("TEL;TYPE=CELL:+966511111111", body)
+        self.assertNotIn("King Road", body)
+        self.assertIn(r"ORG:Example\, Group", body)
+        self.assertIn(r"NOTE:First line\; second line", body)
+        self.assertTrue(response["Content-Disposition"].endswith('filename="export-card.vcf"'))
+
+    def test_vcard_includes_only_contact_fields_explicitly_enabled(self):
+        self.card.show_email = True
+        self.card.show_address = True
+        self.card.save(update_fields=["show_email", "show_address"])
+        response = APIClient().get(f"/api/v1/cards/public/cards/{self.card.slug}/vcard/")
+        body = response.content.decode("utf-8")
+        self.assertIn("EMAIL;TYPE=INTERNET:doctor@example.com", body)
+        self.assertIn("ADR;TYPE=WORK:;;King Road;Jeddah;;;Saudi Arabia", body)
+
+    def test_vcard_endpoint_hides_unpublished_cards(self):
+        self.card.status = Card.Status.PAUSED
+        self.card.save(update_fields=["status"])
+        response = APIClient().get(f"/api/v1/cards/public/cards/{self.card.slug}/vcard/")
+        self.assertEqual(response.status_code, 404)

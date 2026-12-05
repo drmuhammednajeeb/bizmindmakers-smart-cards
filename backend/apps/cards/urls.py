@@ -6,6 +6,8 @@ from .views import (
     CardThemeView,
     OrganizationCardDetailView,
     OrganizationCardListCreateView,
+    PublicCardQrView,
+    PublicCardVCardView,
     PublicCardView,
 )
 
@@ -36,4 +38,6 @@ urlpatterns = [
         name="organization-card-theme",
     ),
     path("public/cards/<slug:slug>/", PublicCardView.as_view(), name="public-card-detail"),
+    path("public/cards/<slug:slug>/qr.svg", PublicCardQrView.as_view(), name="public-card-qr"),
+    path("public/cards/<slug:slug>/vcard/", PublicCardVCardView.as_view(), name="public-card-vcard"),
 ]

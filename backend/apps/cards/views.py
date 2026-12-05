@@ -1,5 +1,9 @@
+from django.conf import settings
 from django.db import IntegrityError
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+import qrcode
+from qrcode.image.svg import SvgPathImage
 from rest_framework import permissions, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
@@ -165,3 +169,114 @@ class PublicCardView(APIView):
             ).select_related("organization", "theme").prefetch_related("links")
         )
         return Response(PublicCardSerializer(card).data)
+
+
+
+def _get_published_card(slug):
+    return get_object_or_404(
+        Card.objects.filter(
+            slug=slug,
+            status=Card.Status.PUBLISHED,
+            is_archived=False,
+            organization__is_active=True,
+        ).select_related("organization", "theme").prefetch_related("links")
+    )
+
+
+def _escape_vcard(value):
+    text = str(value or "")
+    return (
+        text.replace("\\", "\\\\")
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .replace("\n", "\\n")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+    )
+
+
+def _fold_vcard_line(line, limit=75):
+    chunks = []
+    current = ""
+    current_bytes = 0
+    for character in line:
+        character_bytes = len(character.encode("utf-8"))
+        if current and current_bytes + character_bytes > limit:
+            chunks.append(current)
+            current = " " + character
+            current_bytes = 1 + character_bytes
+        else:
+            current += character
+            current_bytes += character_bytes
+    chunks.append(current)
+    return "\r\n".join(chunks)
+
+
+class PublicCardView(APIView):
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, slug):
+        card = _get_published_card(slug)
+        return Response(PublicCardSerializer(card).data)
+
+
+class PublicCardQrView(APIView):
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, slug):
+        card = _get_published_card(slug)
+        public_url = f"{settings.CARD_PUBLIC_BASE_URL}/{card.slug}/"
+        qr = qrcode.QRCode(
+            version=None,
+            error_correction=qrcode.constants.ERROR_CORRECT_M,
+            box_size=6,
+            border=4,
+        )
+        qr.add_data(public_url)
+        qr.make(fit=True)
+        image = qr.make_image(image_factory=SvgPathImage)
+        return HttpResponse(image.to_string(), content_type="image/svg+xml")
+
+
+class PublicCardVCardView(APIView):
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, slug):
+        card = _get_published_card(slug)
+        lines = [
+            "BEGIN:VCARD",
+            "VERSION:3.0",
+            f"UID:urn:uuid:{card.id}",
+            f"N:;{_escape_vcard(card.display_name)};;;",
+            f"FN:{_escape_vcard(card.display_name)}",
+        ]
+        if card.job_title:
+            lines.append(f"TITLE:{_escape_vcard(card.job_title)}")
+        if card.company:
+            lines.append(f"ORG:{_escape_vcard(card.company)}")
+        if card.show_email and card.email:
+            lines.append(f"EMAIL;TYPE=INTERNET:{_escape_vcard(card.email)}")
+        if card.show_phone:
+            if card.phone:
+                lines.append(f"TEL;TYPE=CELL:{_escape_vcard(card.phone)}")
+            if card.whatsapp and card.whatsapp != card.phone:
+                lines.append(f"TEL;TYPE=CELL:{_escape_vcard(card.whatsapp)}")
+        if card.website:
+            lines.append(f"URL:{_escape_vcard(card.website)}")
+        if card.show_address and (card.address or card.city or card.country):
+            lines.append(
+                "ADR;TYPE=WORK:;;"
+                f"{_escape_vcard(card.address)};"
+                f"{_escape_vcard(card.city)};;;"
+                f"{_escape_vcard(card.country)}"
+            )
+        if card.bio:
+            lines.append(f"NOTE:{_escape_vcard(card.bio)}")
+        lines.append("END:VCARD")
+        body = "\r\n".join(_fold_vcard_line(line) for line in lines) + "\r\n"
+        response = HttpResponse(body, content_type="text/vcard; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="{card.slug}.vcf"'
+        return response

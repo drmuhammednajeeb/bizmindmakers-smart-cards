@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.validators import URLValidator
 from rest_framework import serializers
 
@@ -64,6 +65,10 @@ class PublicCardLinkSerializer(serializers.ModelSerializer):
 class PublicCardSerializer(serializers.ModelSerializer):
     links = serializers.SerializerMethodField()
     theme = serializers.SerializerMethodField()
+    public_url = serializers.SerializerMethodField()
+    nfc_url = serializers.SerializerMethodField()
+    qr_url = serializers.SerializerMethodField()
+    vcard_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Card
@@ -84,7 +89,23 @@ class PublicCardSerializer(serializers.ModelSerializer):
             "avatar_url",
             "links",
             "theme",
+            "public_url",
+            "nfc_url",
+            "qr_url",
+            "vcard_url",
         )
+
+    def get_public_url(self, obj):
+        return f"{settings.CARD_PUBLIC_BASE_URL}/{obj.slug}/"
+
+    def get_nfc_url(self, obj):
+        return self.get_public_url(obj)
+
+    def get_qr_url(self, obj):
+        return f"/api/v1/cards/public/cards/{obj.slug}/qr.svg"
+
+    def get_vcard_url(self, obj):
+        return f"/api/v1/cards/public/cards/{obj.slug}/vcard/"
 
     def get_links(self, obj):
         links = obj.links.filter(is_active=True)
