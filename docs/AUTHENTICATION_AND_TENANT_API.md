@@ -1,6 +1,6 @@
 # Authentication and Tenant API
 
-Status: implemented on `feature/platform-foundation-v1`; validated by GitHub Actions before production use.
+Status: implemented on `feature/platform-foundation-v1`; CI-validated against PostgreSQL 16. This is not a production-readiness declaration.
 
 ## Authentication model
 
@@ -23,14 +23,14 @@ Returns a CSRF cookie. Read the cookie in the browser and send its value in the 
 | POST | `/api/auth/login/` | Public + CSRF + throttle | Authenticate by email and start session |
 | POST | `/api/auth/logout/` | Authenticated + CSRF | End current session |
 | GET | `/api/auth/me/` | Authenticated | Current user and active workspace memberships |
+| POST | `/api/invitations/accept/` | Authenticated invited account | Accept a matching, valid, unused invitation |
 | GET | `/api/tenants/{tenant_slug}/` | Active tenant member | Workspace summary and caller role |
 | GET | `/api/tenants/{tenant_slug}/members/` | Active tenant member | List workspace members without credential data |
-| PATCH | `/api/tenants/{tenant_slug}/members/{membership_id}/` | Admin or owner | Change a non-owner member role under the role hierarchy |
-| DELETE | `/api/tenants/{tenant_slug}/members/{membership_id}/` | Admin or owner | Deactivate a member; admins cannot deactivate peer admins |
+| PATCH | `/api/tenants/{tenant_slug}/members/{membership_id}/` | Admin or owner | Change an eligible non-owner member role |
+| DELETE | `/api/tenants/{tenant_slug}/members/{membership_id}/` | Admin or owner | Deactivate an eligible member |
 | GET | `/api/tenants/{tenant_slug}/invitations/` | Active tenant member | List pending, unexpired invitations |
-| POST | `/api/tenants/{tenant_slug}/invitations/` | Admin or owner | Create a seven-day invitation; admins may invite editor/viewer, owners may also invite admins |
+| POST | `/api/tenants/{tenant_slug}/invitations/` | Admin or owner | Create a seven-day invitation |
 | POST | `/api/tenants/{tenant_slug}/invitations/{id}/revoke/` | Admin or owner | Revoke a pending invitation in this workspace |
-| POST | `/api/invitations/accept/` | Authenticated invited account | Accept a matching, valid, unused invitation |
 | GET | `/api/tenants/{tenant_slug}/cards/` | Viewer or higher | List cards belonging only to that tenant |
 | POST | `/api/tenants/{tenant_slug}/cards/` | Editor or higher | Create a card; tenant is assigned server-side |
 | GET | `/api/tenants/{tenant_slug}/cards/{id}/` | Active tenant member | Read a card in that tenant |
@@ -50,6 +50,16 @@ Returns a CSRF cookie. Read the cookie in the browser and send its value in the 
 
 Registration validates the password using Django's configured validators. Account, tenant, and owner membership are created atomically. Workspace slugs are generated server-side.
 
+## Invitation lifecycle
+
+1. An owner or admin creates an invitation for an email address and eligible role.
+2. The API returns a one-time raw token in the creation response. The token is not stored; only its SHA-256 digest is persisted.
+3. The inviter must deliver the token through a trusted channel. Email delivery and frontend invitation-link handling are not connected yet.
+4. The invitee must sign in to an existing account whose email matches the invitation, then submit the token to `POST /api/invitations/accept/`.
+5. Invitations expire after seven days, are single-use, and can be revoked. Creating a replacement invitation revokes any previous pending invitation for the same email and workspace.
+
+Invitation acceptance does not create a new account. Invite-based registration and email verification are not implemented.
+
 ## Authorization rules
 
 - Roles are evaluated server-side from the active Membership record.
@@ -57,9 +67,12 @@ Registration validates the password using Django's configured validators. Accoun
 - Card reads and writes always filter by the authorized tenant.
 - Missing membership, inactive membership, inactive tenant, or insufficient role are concealed as HTTP 404 for tenant-scoped routes.
 - Viewer: read.
-- Editor: read and create/update.
-- Admin and owner: read, create/update, and delete.
-- The global Django superuser remains an operational administrator and must be protected separately.\n- Owners can manage admin/editor/viewer memberships; admins can manage editor/viewer memberships and cannot modify peer admins. Owner memberships cannot be demoted or deactivated through these APIs. Ownership transfer is not implemented.\n- Invitation acceptance requires an authenticated account whose email matches the invitation. The invitation token is shown only in the creation response; only its SHA-256 digest is stored. Tokens expire after seven days and are single-use. Creating a replacement invitation revokes the previous pending invitation for the same email and workspace.\n- Membership changes and invitation creation, acceptance, and revocation create tenant-scoped audit events. There is not yet a read API for the audit log.
+- Editor: read and create/update cards.
+- Admin: read, create/update, and delete cards; manage editor/viewer members and invitations for editor/viewer roles.
+- Owner: all admin capabilities, plus management of admin membership and invitations.
+- Admins cannot modify peer administrators. Owner memberships cannot be demoted or deactivated through these APIs. Ownership transfer is not implemented.
+- Membership changes and invitation creation, acceptance, and revocation create tenant-scoped audit events. An audit-log read API is not implemented.
+- The global Django superuser remains an operational administrator and must be protected separately.
 
 ## Current controls and limits
 
@@ -74,9 +87,10 @@ Registration validates the password using Django's configured validators. Accoun
 
 - Email verification and account activation workflow.
 - Password reset / recovery email delivery.
-- MFA, social login, API tokens, and third-party client auth.
-- Shared production cache, WAF, edge rate limiting, audit log, and security monitoring.
-- Email verification and account activation workflow.\n- Password reset / recovery email delivery.\n- Email delivery for invitations: the API currently returns the one-time raw invitation token to the authorized inviter; an email provider and invitation-link frontend flow are not connected yet.
-- Production deployment, TLS termination, secret management, and penetration testing.
+- Invitation email delivery and frontend invitation-link flow.
+- Ownership transfer and audit-log read API.
+- MFA, social login, API tokens, and third-party client authentication.
+- Shared production cache, WAF, edge rate limiting, security monitoring, and penetration testing.
+- Production deployment, TLS termination, and production secret management.
 
 Do not describe this foundation as production-ready until those items and the full security review are completed.
