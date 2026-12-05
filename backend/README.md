@@ -22,7 +22,7 @@ This directory contains the initial Django + Django REST Framework backend found
 9. Create an administrator: `python manage.py createsuperuser`.
 
 ## Continuous integration
-The `Django Backend Tests` workflow provisions a disposable PostgreSQL 16 service, installs the pinned dependency ranges, generates the initial model migrations in the CI workspace, runs Django system checks, applies migrations, and executes the backend tests. CI-generated migrations are currently ephemeral; the reviewed migration files must be committed before a deployable release.
+The `Backend Validation` workflow provisions a disposable PostgreSQL 16 service, installs the backend dependencies, generates the initial model migrations in the CI workspace, runs Django system checks, applies migrations, and executes the backend tests. CI-generated migrations are currently ephemeral; the reviewed migration files must be committed before a deployable release. The separate `Tests` workflow runs the browser-side Node test suite.
 
 ## Important security boundary
 These models do not by themselves implement tenant isolation. Every future API queryset and mutation must scope records through memberships derived from the authenticated server-side user. Never accept a tenant ID or role from the browser as proof of access.
