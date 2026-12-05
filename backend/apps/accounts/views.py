@@ -18,6 +18,7 @@ from apps.platform.audit import record_audit
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .serializers import (
@@ -86,6 +87,7 @@ class CsrfTokenView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class RegisterView(APIView):
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
     throttle_scope = "register"
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
@@ -130,6 +132,7 @@ class RegisterView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class ResendVerificationView(APIView):
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
     throttle_scope = "resend_verification"
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
@@ -180,6 +183,7 @@ class VerifyEmailView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class LoginView(APIView):
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
     throttle_scope = "login"
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
@@ -249,6 +253,7 @@ class CurrentUserView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class PasswordResetRequestView(APIView):
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
     throttle_scope = "password_reset"
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
@@ -275,6 +280,7 @@ class PasswordResetRequestView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class PasswordResetConfirmView(APIView):
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
     throttle_scope = "password_reset_confirm"
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
@@ -305,6 +311,7 @@ class PasswordResetConfirmView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class PasswordChangeView(APIView):
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
     throttle_scope = "password_change"
     permission_classes = [permissions.IsAuthenticated]
 

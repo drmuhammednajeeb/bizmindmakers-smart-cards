@@ -12,6 +12,7 @@ from django.utils import timezone
 from rest_framework import permissions
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.platform.audit import record_audit
@@ -199,6 +200,7 @@ User = get_user_model()
 
 
 class OrganizationInvitationListCreateView(APIView):
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
     throttle_scope = "invitation"
     permission_classes = [permissions.IsAuthenticated]
 
@@ -279,6 +281,7 @@ class OrganizationInvitationListCreateView(APIView):
 
 
 class OrganizationInvitationDetailView(APIView):
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
     throttle_scope = "invitation"
     permission_classes = [permissions.IsAuthenticated]
 
@@ -307,6 +310,7 @@ class OrganizationInvitationDetailView(APIView):
 
 
 class AcceptOrganizationInvitationView(APIView):
+    throttle_classes = [AnonRateThrottle, ScopedRateThrottle]
     throttle_scope = "invitation"
     permission_classes = [permissions.IsAuthenticated]
 
