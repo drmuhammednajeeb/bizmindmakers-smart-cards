@@ -77,6 +77,8 @@ if DATABASE_URL:
         "OPTIONS": {"sslmode": query.get("sslmode", ["prefer"])[0]},
     }}
 else:
+    if not DEBUG:
+        raise RuntimeError("DATABASE_URL must be set when DEBUG is disabled.")
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",

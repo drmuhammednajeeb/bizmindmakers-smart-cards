@@ -42,7 +42,7 @@ Set `CARD_PUBLIC_BASE_URL` to the final HTTPS public-card frontend base, such as
 
 Browser clients must first request the CSRF endpoint, retain the CSRF cookie, and send its value in the `X-CSRFToken` header for state-changing requests. Session cookies are HttpOnly and Secure when DEBUG is disabled. Set `SESSION_COOKIE_SAMESITE=None` and `CSRF_COOKIE_SAMESITE=None` only when the final browser frontend and API are on different sites and HTTPS is enforced; configure the exact frontend origin in `DJANGO_CSRF_TRUSTED_ORIGINS`.
 
-Email verification is required before API login. Local development defaults to console email delivery. Production requires a configured SMTP provider, a real sender address, HTTPS frontend URL, and the frontend must implement the verification/reset screens. No email provider or production database has been provisioned. Organization owners can update the organization display name; member management and invitations are restricted by server-side roles.
+Email verification is required before API login. Local development defaults to console email delivery. Production requires a configured SMTP provider, a real sender address, HTTPS frontend URL, and the frontend must implement the verification/reset screens. The production security check fails if the database URL, final hostnames, SMTP settings, secure HTTPS/HSTS settings, or shared database cache are missing or left at development placeholders. No email provider or production database has been provisioned. Organization owners can update the organization display name; member management and invitations are restricted by server-side roles.
 
 Do not use production credentials locally or commit `.env`. Vercel deployment is intentionally deferred.
 

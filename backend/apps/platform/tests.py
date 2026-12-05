@@ -1,8 +1,10 @@
 from django.conf import settings
+from django.test import override_settings
 from django.contrib.auth import get_user_model
 from django.core.cache import caches
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
+from unittest.mock import patch
 
 from apps.cards.models import Card
 from apps.organizations.models import Organization
@@ -172,3 +174,68 @@ class SharedDatabaseCacheTests(TestCase):
                 "visible-to-other-worker",
             )
             primary.delete("shared-cache-test-key")
+
+
+
+class ProductionEnvironmentConfigTests(TestCase):
+    @patch.dict("os.environ", {"CI": "false"})
+    @override_settings(
+        DEBUG=False,
+        DATABASE_URL="",
+        SECRET_KEY="short",
+        ALLOWED_HOSTS=["localhost", "127.0.0.1"],
+        AUTH_FRONTEND_URL="http://localhost:8000",
+        CARD_PUBLIC_BASE_URL="https://cards.example.invalid/c",
+        EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend",
+        EMAIL_HOST="",
+        DEFAULT_FROM_EMAIL="no-reply@bizmindmakers.local",
+        EMAIL_USE_TLS=False,
+        EMAIL_USE_SSL=False,
+        SECURE_SSL_REDIRECT=False,
+        SECURE_HSTS_SECONDS=0,
+        CACHES={"default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "test",
+        }},
+    )
+    def test_production_check_reports_placeholder_and_unsafe_settings(self):
+        from config.checks import production_environment_checks
+
+        errors = production_environment_checks(None)
+        error_ids = {error.id for error in errors}
+        self.assertTrue({
+            "bizmindmakers.E001",
+            "bizmindmakers.E002",
+            "bizmindmakers.E003",
+            "bizmindmakers.E004",
+            "bizmindmakers.E005",
+            "bizmindmakers.E006",
+            "bizmindmakers.E007",
+            "bizmindmakers.E008",
+            "bizmindmakers.E009",
+        }.issubset(error_ids))
+
+    @patch.dict("os.environ", {"CI": "true"})
+    @override_settings(
+        DEBUG=False,
+        DATABASE_URL="postgresql://smartcards:secret@db.example.test:5432/smartcards",
+        SECRET_KEY="a-long-random-ci-secret-key-with-more-than-fifty-characters-0123456789",
+        ALLOWED_HOSTS=["cards.example.test"],
+        AUTH_FRONTEND_URL="https://cards.example.test",
+        CARD_PUBLIC_BASE_URL="https://cards.example.test/c",
+        EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+        EMAIL_HOST="smtp.example.test",
+        DEFAULT_FROM_EMAIL="no-reply@example.test",
+        EMAIL_USE_TLS=True,
+        EMAIL_USE_SSL=False,
+        SECURE_SSL_REDIRECT=True,
+        SECURE_HSTS_SECONDS=31536000,
+        CACHES={"default": {
+            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+            "LOCATION": "django_cache",
+        }},
+    )
+    def test_valid_production_configuration_has_no_custom_errors(self):
+        from config.checks import production_environment_checks
+
+        self.assertEqual(production_environment_checks(None), [])
