@@ -44,7 +44,6 @@ class CustomerJourneyEndToEndTests(TestCase):
         )
         tenant_slug = workspace["slug"]
 
-        # Verify the registration-created session can access its own workspace.
         me = self.client.get("/api/auth/me/")
         self.assertEqual(me.status_code, 200)
         self.assertEqual(me.data["email"], "journey-owner@example.test")
@@ -52,7 +51,6 @@ class CustomerJourneyEndToEndTests(TestCase):
             self.client.get(f"/api/tenants/{tenant_slug}/").status_code, 200
         )
 
-        # Create the card as a draft, then add WhatsApp and social destinations.
         cards_url = f"/api/tenants/{tenant_slug}/cards/"
         created = self.client.post(
             cards_url,
@@ -121,7 +119,6 @@ class CustomerJourneyEndToEndTests(TestCase):
         self.assertEqual(published.status_code, 200, published.data)
         self.assertEqual(published.data["status"], "published")
 
-        # Public profile exposes only allow-listed profile data and visible links.
         public_url = "/api/public/cards/journey-owner-card/"
         public = self.client.get(public_url)
         self.assertEqual(public.status_code, 200, public.data)
@@ -134,13 +131,14 @@ class CustomerJourneyEndToEndTests(TestCase):
         self.assertNotIn("status", public.data)
         self.assertNotIn("id", public.data)
 
-        # QR endpoint returns a real SVG asset and vCard contains contact fields.
-        qr = self.client.get(f"{public_url}qr/")
+        # Use an HTTPS request to verify that the QR target and vCard public URL
+        # preserve HTTPS, as they will when served behind production TLS.
+        qr = self.client.get(f"{public_url}qr/", secure=True)
         self.assertEqual(qr.status_code, 200)
         self.assertEqual(qr["Content-Type"], "image/svg+xml")
         self.assertIn(b"<svg", qr.content)
 
-        vcard = self.client.get(f"{public_url}vcard/")
+        vcard = self.client.get(f"{public_url}vcard/", secure=True)
         self.assertEqual(vcard.status_code, 200)
         self.assertTrue(vcard["Content-Type"].startswith("text/vcard"))
         self.assertIn("attachment;", vcard["Content-Disposition"])
@@ -150,7 +148,6 @@ class CustomerJourneyEndToEndTests(TestCase):
         self.assertIn(b"EMAIL;TYPE=INTERNET:journey-owner@example.test", vcard.content)
         self.assertIn(b"URL:https://testserver/c/journey-owner-card/", vcard.content)
 
-        # A second, unrelated customer must not see or manipulate the first tenant.
         self.client.logout()
         second_workspace = self.register_customer(
             email="journey-second@example.test",
@@ -176,7 +173,4 @@ class CustomerJourneyEndToEndTests(TestCase):
             ).status_code,
             404,
         )
-
-        # Public card remains publicly readable, but the second tenant has no access
-        # to the owner's private workspace APIs.
         self.assertEqual(self.client.get(public_url).status_code, 200)
