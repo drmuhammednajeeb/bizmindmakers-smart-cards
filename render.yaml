@@ -1,0 +1,38 @@
+# Temporary E2E preview only. Render Free PostgreSQL expires after 30 days.
+services:
+  - type: web
+    name: bizmindmakers-smart-cards-preview
+    runtime: python
+    plan: free
+    region: singapore
+    branch: feature/platform-foundation-v1
+    rootDir: backend
+    buildCommand: bash build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /api/auth/csrf/
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.2
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECURE_COOKIES
+        value: "true"
+      - key: DJANGO_SECURE_SSL_REDIRECT
+        value: "true"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bizmindmakers-cards-preview-db
+          property: connectionString
+  - type: pserv
+    name: placeholder
+    plan: starter
+    env: python
+databases:
+  - name: bizmindmakers-cards-preview-db
+    databaseName: bizmindmakers_cards_preview
+    user: bizmindmakers_preview
+    plan: free
+    region: singapore
