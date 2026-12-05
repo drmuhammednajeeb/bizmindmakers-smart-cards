@@ -75,6 +75,7 @@ class ContentSecurityPolicyNonceTests(TestCase):
         organization = Organization.objects.create(name="Nonce Clinic", slug="nonce-clinic")
         Card.objects.create(
             organization=organization,
+            title="Public Card",
             display_name="Nonce Doctor",
             slug="nonce-doctor",
             status="PUBLISHED",
