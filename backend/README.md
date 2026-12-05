@@ -48,7 +48,7 @@ Do not use production credentials locally or commit `.env`. Vercel deployment is
 
 
 ## Serverless database connections
-- `DB_CONN_MAX_AGE` controls Django's persistent database connection lifetime and defaults to `0`.
+- `DJANGO_DB_CONN_MAX_AGE` controls Django's persistent database connection lifetime and defaults to `0` unless the local `.env` example explicitly sets `60`.
 - Keep it at `0` for the planned Vercel ASGI runtime. Django recommends disabling persistent connections in async mode; use a serverless-compatible provider pooler if connection pooling is required.
 - For production PostgreSQL, use the provider's pooled HTTPS/TLS connection details and require SSL (for example, `sslmode=require`). Never commit the database URL.
 
