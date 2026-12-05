@@ -57,8 +57,8 @@ jobs:
       - name: Install backend dependencies
         run: python -m pip install -r requirements.txt
 
-      - name: Generate initial model migrations for verification
-        run: python manage.py makemigrations accounts organizations cards
+      - name: Verify committed migrations match models
+        run: python manage.py makemigrations --check --dry-run
 
       - name: Run Django system checks
         run: python manage.py check
