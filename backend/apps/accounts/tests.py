@@ -11,6 +11,39 @@ User = get_user_model()
 STRONG_PASSWORD = "V3ry-Strong-Card-Password-98!"
 
 
+class UserManagerTests(TestCase):
+    def test_user_manager_rejects_missing_or_whitespace_email(self):
+        with self.assertRaisesMessage(ValueError, "An email address is required."):
+            User.objects.create_user(email=None, password=STRONG_PASSWORD)
+        with self.assertRaisesMessage(ValueError, "An email address is required."):
+            User.objects.create_user(email="   ", password=STRONG_PASSWORD)
+
+    def test_user_manager_normalizes_email_case_and_whitespace(self):
+        user = User.objects.create_user(
+            email="  USER.Name@EXAMPLE.COM  ",
+            password=STRONG_PASSWORD,
+        )
+        self.assertEqual(user.email, "user.name@example.com")
+        self.assertFalse(user.is_email_verified)
+        self.assertEqual(str(user), "user.name@example.com")
+
+    def test_superuser_manager_rejects_non_staff_flag(self):
+        with self.assertRaisesMessage(ValueError, "Superuser must have is_staff=True."):
+            User.objects.create_superuser(
+                email="invalid-staff@example.com",
+                password=STRONG_PASSWORD,
+                is_staff=False,
+            )
+
+    def test_superuser_manager_rejects_non_superuser_flag(self):
+        with self.assertRaisesMessage(ValueError, "Superuser must have is_superuser=True."):
+            User.objects.create_superuser(
+                email="invalid-superuser@example.com",
+                password=STRONG_PASSWORD,
+                is_superuser=False,
+            )
+
+
 @override_settings(
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     AUTH_FRONTEND_URL="https://cards.example.test",
