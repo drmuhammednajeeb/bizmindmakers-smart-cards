@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="BIZMINDMAKERS SMART CARDS — هوية رقمية ذكية">
+  <title>BIZMINDMAKERS SMART CARDS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="BizmindMakers Smart Cards home">
+      <span class="brand-mark">B</span>
+      <span class="brand-copy"><strong>BIZMINDMAKERS</strong><small>SMART CARDS</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="prototype-pill"><i></i><span data-i18n="prototype">نموذج تجريبي</span></span>
+      <button class="language-button" id="languageToggle" type="button">EN</button>
+      <button class="avatar" type="button" aria-label="Demo account">D</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="welcome-row">
+      <div>
+        <p class="eyebrow" data-i18n="workspace">مساحة العمل الرقمية</p>
+        <h1 data-i18n="title">أنشئ هويتك الرقمية</h1>
+        <p class="subtitle" data-i18n="subtitle">كل ما تحتاجه للتعريف بنفسك والتواصل مع عملائك، في كارت واحد.</p>
+      </div>
+      <div class="status-card"><span class="status-dot"></span><span data-i18n="localDemo">معاينة محلية تفاعلية</span></div>
+    </section>
+
+    <nav class="section-tabs" aria-label="Dashboard sections">
+      <button class="tab active" type="button"><span>◈</span><span data-i18n="myCard">كـارتي</span></button>
+      <button class="tab" type="button" data-toast="Leads dashboard is planned for the next milestone"><span>♧</span><span data-i18n="leads">العملاء المحتملون</span><em>قريباً</em></button>
+      <button class="tab" type="button" data-toast="Analytics dashboard is planned for the next milestone"><span>▥</span><span data-i18n="analytics">الإحصاءات</span><em>قريباً</em></button>
+      <button class="tab" type="button" data-toast="Account settings will be connected after authentication"><span>⚙</span><span data-i18n="settings">الإعدادات</span></button>
+    </nav>
+
+    <div class="workspace-grid">
+      <section class="editor-panel panel">
+        <div class="panel-heading">
+          <div><span class="step-label" data-i18n="stepOne">الخطوة 01</span><h2 data-i18n="editIdentity">بيانات الهوية</h2></div>
+          <span class="edit-icon">✎</span>
+        </div>
+        <p class="panel-description" data-i18n="editDescription">أدخل بياناتك وشاهد التغييرات مباشرة في معاينة الكارت.</p>
+
+        <form id="cardForm">
+          <div class="field-grid">
+            <label class="field full"><span data-i18n="fullName">الاسم الكامل</span><input id="fullName" maxlength="70" value="أحمد محمد" autocomplete="name"></label>
+            <label class="field full"><span data-i18n="jobTitle">المسمى الوظيفي</span><input id="jobTitle" maxlength="90" value="مستشار أعمال وتطوير"></label>
+            <label class="field full"><span data-i18n="bio">نبذة تعريفية</span><textarea id="bio" rows="3" maxlength="240">أساعد الأفراد والشركات على بناء علاقات مهنية وفرص نمو مستدامة.</textarea></label>
+            <label class="field"><span data-i18n="phone">رقم الهاتف</span><input id="phone" inputmode="tel" value="+966 50 000 0000"></label>
+            <label class="field"><span data-i18n="email">البريد الإلكتروني</span><input id="email" type="email" value="hello@example.com"></label>
+            <label class="field full"><span data-i18n="whatsapp">رابط أو رقم واتساب</span><input id="whatsapp" value="966500000000"></label>
+            <label class="field full"><span data-i18n="website">الموقع الإلكتروني</span><input id="website" value="https://example.com"></label>
+          </div>
+          <div class="form-note"><span>ⓘ</span><span data-i18n="demoData">هذه بيانات توضيحية فقط، ولا يتم إرسالها أو حفظها على خادم.</span></div>
+        </form>
+
+        <div class="editor-actions">
+          <button class="button button-primary" id="downloadVcard" type="button"><span>↓</span><span data-i18n="saveContact">تنزيل جهة الاتصال</span></button>
+          <button class="button button-quiet" id="shareCard" type="button"><span>↗</span><span data-i18n="share">مشاركة الكارت</span></button>
+        </div>
+      </section>
+
+      <section class="preview-column">
+        <div class="preview-heading"><div><span class="step-label" data-i18n="stepTwo">الخطوة 02</span><h2 data-i18n="livePreview">معاينة مباشرة</h2></div><span class="live-badge"><i></i> LIVE</span></div>
+        <div class="card-stage">
+          <div class="digital-card" id="digitalCard">
+            <div class="card-topline"><span class="mini-brand"><b>B</b> BIZMINDMAKERS</span><span class="card-chip">DIGITAL ID</span></div>
+            <div class="profile-block">
+              <div class="profile-avatar" id="profileInitials">أم</div>
+              <div class="profile-name" id="previewName">أحمد محمد</div>
+              <div class="profile-role" id="previewRole">مستشار أعمال وتطوير</div>
+              <div class="gold-line"></div>
+              <p class="profile-bio" id="previewBio">أساعد الأفراد والشركات على بناء علاقات مهنية وفرص نمو مستدامة.</p>
+            </div>
+            <div class="contact-actions">
+              <a class="contact-action primary" id="previewWhatsApp" href="https://wa.me/966500000000" target="_blank" rel="noopener noreferrer"><span>◉</span><span data-i18n="whatsappAction">تواصل عبر واتساب</span></a>
+              <a class="contact-action" id="previewCall" href="tel:+966500000000"><span>⌕</span><span data-i18n="callAction">اتصال مباشر</span></a>
+              <a class="contact-action" id="previewEmail" href="mailto:hello@example.com"><span>✉</span><span data-i18n="emailAction">إرسال بريد إلكتروني</span></a>
+            </div>
+            <div class="card-footer"><span>SMART IDENTITY. REAL CONNECTIONS.</span><span class="footer-orbit">✳</span></div>
+          </div>
+          <div class="preview-caption"><span class="preview-lock">◈</span><span data-i18n="previewCaption">تصميم متجاوب — يظهر بشكل مثالي على الهاتف</span></div>
+        </div>
+
+        <div class="share-panel panel">
+          <div class="share-info"><div class="qr-symbol">▦</div><div><strong data-i18n="yourCardLink">رابط كارتك</strong><p data-i18n="linkNote">سيكون رابطاً عاماً ثابتاً بعد ربط المنصة بالخادم.</p></div></div>
+          <button class="button button-outline" id="copyLink" type="button"><span>⧉</span><span data-i18n="copyLink">نسخ الرابط التجريبي</span></button>
+        </div>
+        <p class="prototype-footnote" data-i18n="prototypeNote">النموذج الحالي للواجهة والتفاعل فقط. إنشاء QR فعلي، الحسابات، الحفظ السحابي، ولوحات الإدارة ستُنفّذ في المراحل التالية.</p>
+      </section>
+    </div>
+    <footer class="page-footer"><span>© 2026 BIZMINDMAKERS SMART CARDS</span><span data-i18n="footer">هوية واحدة. طرق أكثر للتواصل.</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
