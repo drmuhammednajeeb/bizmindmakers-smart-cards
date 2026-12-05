@@ -25,7 +25,7 @@ This is the current technical direction and replaces the earlier Cloudflare Page
 ## Tenant isolation
 Every tenant-owned record must be scoped through a verified server-side membership. The authenticated user and active membership determine the allowed tenant scope. Client-provided tenant identifiers are selectors only, never proof of access. Querysets and mutations must enforce the scope independently; UI hiding is not authorization.
 
-Membership roles currently model owner, administrator, editor, and viewer. The permission matrix and role-specific write rules must be implemented and tested before customer onboarding.
+Membership roles model owner, administrator, editor, and viewer. The initial API enforces viewer read, editor create/update, and administrator/owner delete thresholds on tenant-scoped card routes. Membership records are resolved server-side; insufficient or missing tenant membership is concealed as not found. The role-management and invitation endpoints, broader adversarial tests, and production security review remain outstanding.
 
 ## Public card behavior
 A public card uses a stable slug. Only cards with status `published` and an active tenant may be returned by public endpoints. Draft, disabled, and inactive-tenant cards must return not-found behavior without leaking profile data. Public serializers must explicitly whitelist fields.
@@ -37,7 +37,7 @@ A public card uses a stable slug. Only cards with status `published` and an acti
 - QR and vCard production behavior is not implemented yet.
 
 ## Deployment and operations
-PostgreSQL backups, migrations, environment variables, HTTPS, logging, rate limits, data export, and retention policies must be defined before production. Never commit real secrets. Free-tier limits and provider commercial terms must be checked before selecting a production host.
+PostgreSQL backups, migrations, environment variables, HTTPS, logging, shared-cache rate limits, data export, and retention policies must be defined before production. The current browser API uses Django sessions and CSRF protection. DRF login and registration throttles currently use the default local cache and are not globally coordinated across multiple workers. Never commit real secrets. Free-tier limits and provider commercial terms must be checked before selecting a production host.
 
 ## Non-goals for the first release
 - Paid subscriptions or payment processing.
