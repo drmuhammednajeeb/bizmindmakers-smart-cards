@@ -2,49 +2,49 @@
 
 Date: 2026-12-06
 Branch: `feature/platform-foundation-v1`
-Base: `preview/visual-card-v1`
 
-## Delivered in this branch
-- Added a Django 5.2 / Django REST Framework / PostgreSQL backend scaffold under `backend/`.
-- Added a custom email-based Django user model before the first migration.
-- Added Tenant and Membership models, with unique user-per-tenant membership and role values.
-- Added Card and CardLink models, including draft/published/disabled states.
-- Added a server-side tenant membership gate that conceals unauthorized tenant access with 404 behavior.
-- Added a public-card lookup helper that only resolves published cards in active tenants.
-- Added focused Django tests for tenant access and public-card visibility.
-- Committed reviewed initial migrations for accounts, organizations, and cards.
-- Updated backend CI to verify committed migrations match models before applying them.
-- Added PostgreSQL 16 service-backed GitHub Actions validation.
-- Added CI-only test credentials; no production secrets or customer data are included.
+## Completed foundation
+- Django 5.2, Django REST Framework, PostgreSQL 16 CI service.
+- Custom email-based Django user model and committed initial migrations.
+- Tenant, Membership, Card, and CardLink models.
+- Server-side tenant membership lookup and role hierarchy.
+- Public-card lookup restricted to published cards in active tenants.
+- CSRF bootstrap endpoint and CSRF-protected registration/login.
+- Session-based login/logout and current-user endpoint.
+- Registration creates the account, tenant workspace, and owner membership atomically.
+- Current-user response lists active workspaces and the caller's role.
+- Tenant-scoped workspace read API.
+- Tenant-scoped card list/create/read/update/delete API with viewer/editor/admin/owner thresholds.
+- Card tenant assignment is server-controlled; client-supplied tenant IDs are not accepted as authority.
+- Login and registration scoped throttles configured.
+- Auth, tenant, and card API documentation added.
 
-## Verification — confirmed successful
-GitHub Actions run: [Backend Validation #15](https://github.com/drmuhammednajeeb/bizmindmakers-smart-cards/actions/runs/47567407288)
-Commit: `2e35cb3d5fbefd65116997d1c815ef917be61c3e`
+## Successful verification
+GitHub Actions run: [Backend Validation](https://github.com/drmuhammednajeeb/bizmindmakers-smart-cards/actions/runs/47567999451)
 
-All required steps completed successfully:
+The workflow completed successfully:
 - `python manage.py makemigrations --check --dry-run`: no changes detected.
 - `python manage.py check`: no issues.
-- `python manage.py migrate --noinput`: all built-in and project migrations applied successfully to a temporary PostgreSQL 16 database.
-- `python manage.py test`: 8 tests passed.
+- All project and Django migrations applied to a temporary PostgreSQL 16 database.
+- `python manage.py test`: 26 tests passed.
 
-This is a CI test database that is created for the workflow and discarded afterward. No production database has been provisioned or modified.
+The 26 tests include:
+- User registration, duplicate registration rejection, CSRF enforcement, login, invalid credentials, logout, and unauthenticated profile access.
+- Workspace membership access, inactive membership denial, and concealment of non-member tenant access.
+- Tenant-scoped card listing, editor create/update, admin/owner delete threshold, cross-tenant object concealment, and rejection of client tenant spoofing.
 
-## Not completed
-- DRF serializers, API views, URL routes, and role-specific write permissions.
-- Signup, email verification, password reset, and session hardening.
-- Authenticated card creation/editing and persistent dashboard integration.
-- Public card frontend rendering from the API.
-- QR generation, NFC device testing, lead capture, and analytics ingestion.
-- Docker and production deployment configuration.
-- Rate limiting, monitoring, data export/retention, and full security testing.
+## Important boundaries
+- PostgreSQL is a disposable CI service. No persistent or production database has been provisioned.
+- Session auth is intended for a same-origin browser application. Third-party clients need a separately designed authentication model.
+- Email verification and password recovery are not implemented.
+- DRF throttle storage uses Django's default cache. A shared Redis or equivalent cache is required for reliable global rate limits across multiple workers.
+- Production TLS, secure-cookie settings, secret management, deployment, audit logging, monitoring, and penetration testing remain outstanding.
+- The UI is not yet connected to these APIs.
+- QR/NFC, vCard, lead capture, analytics, and public profile rendering remain outstanding.
 
-## Verification boundary
-The committed migrations match the current Django models. Django checks, PostgreSQL migration application, and all 8 backend tests passed in GitHub Actions. This does not yet establish production readiness or a production database. Tenant isolation still needs broader API-level and adversarial security tests.
-
-## Next engineering milestones
-1. Implement DRF authentication and tenant-scoped permissions.
-2. Add validated card CRUD endpoints with role-specific authorization.
-3. Add signup, email verification, password reset, and session hardening.
-4. Connect the card editor and dashboards to persistent storage.
-5. Build public-card API rendering, QR generation, and vCard export.
-6. Perform privacy, security, accessibility, and mobile-device tests before production.
+## Next milestones
+1. Implement membership invitation and role-management workflows with audit trails.
+2. Add email verification and password-reset delivery.
+3. Add link CRUD and public card detail API with explicit field allow-listing.
+4. Integrate the Arabic/English frontend and tenant dashboard.
+5. Add shared production throttling, deployment hardening, and security testing before production.
