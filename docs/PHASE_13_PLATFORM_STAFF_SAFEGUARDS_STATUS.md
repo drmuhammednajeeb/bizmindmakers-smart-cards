@@ -1,7 +1,7 @@
 # Phase 13 — Platform Staff Account Safeguards
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Implementation and tests committed; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47490747692.
 
 ## Changes
 - Platform staff account deactivation is now transaction-protected.
@@ -12,4 +12,4 @@
 - Existing audit logging remains active for successful status changes.
 
 ## Verification
-Tests cover self-deactivation denial, preservation of at least one active staff account, and preservation of at least one active superuser. CI result is pending.
+GitHub Actions run **47490747692** passed on commit `4533b2ad78c2b5007116d59ed620dcb6f93a08b8` using PostgreSQL 16. All **89 tests** passed (`Ran 89 tests`, `OK`), including self-deactivation denial, preservation of at least one active staff account, and preservation of at least one active superuser.
