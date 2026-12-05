@@ -84,6 +84,9 @@ class CardLinkManagementApiTests(TestCase):
             ("email", "mailto:not-an-email"),
             ("website", "https://127.0.0.1/admin"),
             ("website", "https://printer.local/admin"),
+            ("website", "https://example.com:invalid/path"),
+            ("website", "https://example.com/path with spaces"),
+            ("website", "https://example.com\\@evil.example"),
         ]
         for kind, url in cases:
             with self.subTest(kind=kind, url=url):
