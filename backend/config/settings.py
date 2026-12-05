@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "apps.accounts.apps.AccountsConfig",
     "apps.organizations.apps.OrganizationsConfig",
     "apps.cards.apps.CardsConfig",
+    "apps.platform.apps.PlatformConfig",
 ]
 
 MIDDLEWARE = [
