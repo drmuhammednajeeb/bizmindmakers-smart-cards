@@ -1,6 +1,10 @@
+from urllib.parse import parse_qs, urlparse
+
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.http import Http404
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .access import get_accessible_organizations, get_active_membership_or_404
@@ -266,3 +270,132 @@ class OrganizationAuditTrailTests(TestCase):
         removed = self.client.delete(url)
         self.assertEqual(removed.status_code, 204)
         self.assertTrue(AuditLog.objects.filter(action="membership.disabled", target_id=str(self.editor_membership.id)).exists())
+
+
+
+from .models import MembershipInvitation
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    AUTH_FRONTEND_URL="https://cards.example.test",
+)
+class OrganizationInvitationTests(TestCase):
+    def setUp(self):
+        mail.outbox.clear()
+        self.client = APIClient()
+        self.owner = User.objects.create_user(
+            email="invite-owner@example.com", password="Strong-pass-123",
+            email_verified_at=timezone.now(),
+        )
+        self.admin = User.objects.create_user(email="invite-admin@example.com", password="Strong-pass-123")
+        self.viewer = User.objects.create_user(email="invite-viewer@example.com", password="Strong-pass-123")
+        self.invitee = User.objects.create_user(
+            email="new-invitee@example.com", password="Strong-pass-123",
+            email_verified_at=timezone.now(),
+        )
+        self.unverified = User.objects.create_user(email="unverified-invitee@example.com", password="Strong-pass-123")
+        self.organization = Organization.objects.create(name="Invitation Clinic", slug="invitation-clinic")
+        self.owner_membership = Membership.objects.create(
+            organization=self.organization, user=self.owner, role=Membership.Role.OWNER
+        )
+        self.admin_membership = Membership.objects.create(
+            organization=self.organization, user=self.admin, role=Membership.Role.ADMIN
+        )
+        self.viewer_membership = Membership.objects.create(
+            organization=self.organization, user=self.viewer, role=Membership.Role.VIEWER
+        )
+        self.invites_url = f"/api/v1/organizations/{self.organization.id}/invitations/"
+
+    def invite_as(self, user, email="new-invitee@example.com", role="EDITOR"):
+        self.client.force_authenticate(user)
+        return self.client.post(self.invites_url, {"email": email, "role": role}, format="json")
+
+    def get_token(self):
+        link = next(
+            part for part in mail.outbox[0].body.split()
+            if part.startswith("https://cards.example.test/dashboard/?flow=accept-invitation&")
+        )
+        return parse_qs(urlparse(link).query)["token"][0]
+
+    def test_owner_can_invite_and_token_is_hashed_at_rest(self):
+        response = self.invite_as(self.owner)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(len(mail.outbox), 1)
+        token = self.get_token()
+        invitation = MembershipInvitation.objects.get(id=response.data["id"])
+        self.assertNotEqual(invitation.token_hash, token)
+        self.assertEqual(invitation.email, "new-invitee@example.com")
+        self.assertEqual(invitation.role, Membership.Role.EDITOR)
+
+    def test_admin_can_invite_editor_but_not_admin(self):
+        denied = self.invite_as(self.admin, email="admin-target@example.com", role=Membership.Role.ADMIN)
+        self.assertEqual(denied.status_code, 403)
+        allowed = self.invite_as(self.admin, email="editor-target@example.com", role=Membership.Role.EDITOR)
+        self.assertEqual(allowed.status_code, 201)
+
+    def test_invited_verified_user_can_accept_and_become_member(self):
+        created = self.invite_as(self.owner)
+        self.assertEqual(created.status_code, 201)
+        token = self.get_token()
+        self.client.force_authenticate(self.invitee)
+        accepted = self.client.post(
+            "/api/v1/organizations/invitations/accept/",
+            {"token": token},
+            format="json",
+        )
+        self.assertEqual(accepted.status_code, 200)
+        self.assertEqual(accepted.data["role"], Membership.Role.EDITOR)
+        membership = Membership.objects.get(organization=self.organization, user=self.invitee)
+        self.assertTrue(membership.is_active)
+        invitation = MembershipInvitation.objects.get(id=created.data["id"])
+        self.assertIsNotNone(invitation.accepted_at)
+
+    def test_invitation_requires_matching_verified_email(self):
+        self.invite_as(self.owner)
+        token = self.get_token()
+        self.client.force_authenticate(self.unverified)
+        self.assertEqual(
+            self.client.post("/api/v1/organizations/invitations/accept/", {"token": token}, format="json").status_code,
+            403,
+        )
+        self.client.force_authenticate(self.viewer)
+        self.assertEqual(
+            self.client.post("/api/v1/organizations/invitations/accept/", {"token": token}, format="json").status_code,
+            403,
+        )
+
+    def test_expired_or_revoked_invitation_cannot_be_accepted(self):
+        created = self.invite_as(self.owner)
+        token = self.get_token()
+        invitation = MembershipInvitation.objects.get(id=created.data["id"])
+        invitation.expires_at = timezone.now() - timezone.timedelta(days=1)
+        invitation.save(update_fields=["expires_at"])
+        self.client.force_authenticate(self.invitee)
+        expired = self.client.post("/api/v1/organizations/invitations/accept/", {"token": token}, format="json")
+        self.assertEqual(expired.status_code, 400)
+
+    def test_owner_can_list_and_revoke_pending_invitation(self):
+        created = self.invite_as(self.owner)
+        self.client.force_authenticate(self.owner)
+        listing = self.client.get(self.invites_url)
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual(len(listing.data), 1)
+        revoked = self.client.delete(f"{self.invites_url}{created.data['id']}/")
+        self.assertEqual(revoked.status_code, 204)
+        invitation = MembershipInvitation.objects.get(id=created.data["id"])
+        self.assertIsNotNone(invitation.revoked_at)
+
+    def test_viewer_cannot_list_or_create_invitations(self):
+        self.client.force_authenticate(self.viewer)
+        self.assertEqual(self.client.get(self.invites_url).status_code, 404)
+        denied = self.client.post(
+            self.invites_url,
+            {"email": "another@example.com", "role": Membership.Role.VIEWER},
+            format="json",
+        )
+        self.assertEqual(denied.status_code, 404)
+
+    def test_active_member_cannot_be_invited_again(self):
+        response = self.invite_as(self.owner, email="invite-admin@example.com")
+        self.assertEqual(response.status_code, 400)

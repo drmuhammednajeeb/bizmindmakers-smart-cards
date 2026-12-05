@@ -32,3 +32,14 @@ class OrganizationMemberSerializer(serializers.ModelSerializer):
 
 class MembershipRoleUpdateSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=Membership.Role.choices)
+
+
+class MembershipInvitationCreateSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    role = serializers.ChoiceField(
+        choices=[
+            (Membership.Role.ADMIN, "Admin"),
+            (Membership.Role.EDITOR, "Editor"),
+            (Membership.Role.VIEWER, "Viewer"),
+        ]
+    )

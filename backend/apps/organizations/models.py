@@ -44,3 +44,45 @@ class Membership(models.Model):
 
     def __str__(self):
         return f"{self.user_id}:{self.organization_id}:{self.role}"
+
+
+class MembershipInvitation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="invitations")
+    email = models.EmailField()
+    role = models.CharField(
+        max_length=12,
+        choices=[
+            (Membership.Role.ADMIN, "Admin"),
+            (Membership.Role.EDITOR, "Editor"),
+            (Membership.Role.VIEWER, "Viewer"),
+        ],
+    )
+    token_hash = models.CharField(max_length=64, unique=True)
+    invited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sent_organization_invitations",
+    )
+    expires_at = models.DateTimeField()
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=("organization", "email"),
+                condition=Q(accepted_at__isnull=True, revoked_at__isnull=True),
+                name="uniq_pending_org_invitation",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=("organization", "expires_at"), name="invite_org_expiry_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.email} · {self.organization.slug} · {self.role}"
