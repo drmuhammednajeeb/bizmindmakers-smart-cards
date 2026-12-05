@@ -30,11 +30,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="card",
-            index=models.Index(fields=["tenant", "status"]),
+            index=models.Index(fields=["tenant", "status"], name="cards_card_tenant__b8070c_idx"),
         ),
         migrations.AddIndex(
             model_name="card",
-            index=models.Index(fields=["slug", "status"]),
+            index=models.Index(fields=["slug", "status"], name="cards_card_slug_da7a2b_idx"),
         ),
         migrations.CreateModel(
             name="CardLink",
@@ -51,6 +51,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="cardlink",
-            index=models.Index(fields=["card", "is_visible", "sort_order"]),
+            index=models.Index(fields=["card", "is_visible", "sort_order"], name="cards_cardl_card_id_cb5e9c_idx"),
         ),
     ]
