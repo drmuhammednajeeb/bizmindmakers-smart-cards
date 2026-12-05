@@ -1,7 +1,7 @@
 # Phase 31 — CSP Nonce Encoding and Django Admin Coverage
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Standard Base64 nonce generation and Django Admin CSP regression coverage committed; CI verification pending.
+**Status:** Verified by GitHub Actions run 47496297792.
 
 ## Changes
 - Generate CSP nonces using standard Base64 encoding rather than URL-safe Base64.
@@ -10,4 +10,4 @@
 - Preserve the existing nonce policy on the public card, customer dashboard, and platform dashboard.
 
 ## Verification
-CI result is pending. No database schema changes.
+GitHub Actions run **47496297792** passed on commit `eeab47d1dc68f3a31ea0d8d0fafedf0636f6d333` using PostgreSQL 16. All **112 tests** passed (`Ran 112 tests`, `OK`), including the Django Admin page CSP regression test. No database schema changes.
