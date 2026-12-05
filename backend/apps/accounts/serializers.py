@@ -47,3 +47,7 @@ class PasswordChangeSerializer(serializers.Serializer):
             raise serializers.ValidationError({"current_password": "Current password is incorrect."})
         validate_password(attrs["new_password"], user=user)
         return attrs
+
+
+class AccountProfileUpdateSerializer(serializers.Serializer):
+    display_name = serializers.CharField(max_length=160, trim_whitespace=True, allow_blank=True)

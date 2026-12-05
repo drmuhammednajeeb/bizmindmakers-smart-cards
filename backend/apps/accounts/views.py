@@ -13,6 +13,8 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+
+from apps.platform.audit import record_audit
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -22,6 +24,7 @@ from .serializers import (
     LoginSerializer,
     PasswordResetConfirmSerializer,
     PasswordChangeSerializer,
+    AccountProfileUpdateSerializer,
     PasswordResetRequestSerializer,
     RegistrationSerializer,
 )
@@ -209,10 +212,30 @@ class LogoutView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@method_decorator(csrf_protect, name="dispatch")
 class CurrentUserView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        return Response({
+            "id": request.user.pk,
+            "email": request.user.email,
+            "display_name": request.user.display_name,
+            "email_verified": request.user.email_verified_at is not None,
+        })
+
+    def patch(self, request):
+        serializer = AccountProfileUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        request.user.display_name = serializer.validated_data["display_name"]
+        request.user.save(update_fields=["display_name", "updated_at"])
+        record_audit(
+            actor=request.user,
+            action="user.profile_updated",
+            target_type="user",
+            target_id=request.user.pk,
+            metadata={"updated_fields": ["display_name"]},
+        )
         return Response({
             "id": request.user.pk,
             "email": request.user.email,

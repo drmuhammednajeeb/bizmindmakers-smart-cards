@@ -253,6 +253,34 @@ class AccountAuthenticationTests(TestCase):
         self.assertTrue(user.check_password(new_password))
         self.assertFalse(user.check_password(STRONG_PASSWORD))
 
+    def test_authenticated_user_can_update_display_name(self):
+        user = User.objects.create_user(
+            email="profile-update@example.com",
+            password=STRONG_PASSWORD,
+            display_name="Old Name",
+            email_verified_at=timezone.now(),
+        )
+        self.csrf_client.force_login(user)
+        headers = self._csrf_headers(self.csrf_client)
+        response = self.csrf_client.patch(
+            "/api/v1/auth/me/",
+            {"display_name": "Updated Name"},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["display_name"], "Updated Name")
+        user.refresh_from_db()
+        self.assertEqual(user.display_name, "Updated Name")
+
+    def test_anonymous_user_cannot_update_display_name(self):
+        response = self.client.patch(
+            "/api/v1/auth/me/",
+            {"display_name": "Anonymous"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
     def test_authenticated_user_can_change_password_without_losing_session(self):
         user = User.objects.create_user(
             email="change-password@example.com",
