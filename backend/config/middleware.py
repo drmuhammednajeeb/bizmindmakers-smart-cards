@@ -18,3 +18,20 @@ class ContentSecurityPolicyMiddleware:
         if policy:
             response["Content-Security-Policy"] = policy.replace("{nonce}", nonce)
         return response
+
+
+class SensitiveResponseCacheControlMiddleware:
+    """Prevent browsers and shared proxies from caching private application responses."""
+
+    PRIVATE_PREFIXES = ("/api/v1/", "/admin/", "/platform/")
+    PRIVATE_PATHS = {"/dashboard/"}
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.path in self.PRIVATE_PATHS or request.path.startswith(self.PRIVATE_PREFIXES):
+            response["Cache-Control"] = "private, no-store"
+            response["Pragma"] = "no-cache"
+        return response

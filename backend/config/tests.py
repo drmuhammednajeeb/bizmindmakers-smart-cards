@@ -2,6 +2,7 @@ import os
 import re
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
 
@@ -108,3 +109,43 @@ class ContentSecurityPolicyNonceTests(TestCase):
         self.client.force_login(user)
         response = self.client.get("/admin/")
         self.assert_inline_scripts_have_valid_nonce(response)
+
+
+
+class SensitiveResponseCacheControlTests(TestCase):
+    def assert_not_cached(self, response):
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        self.assertEqual(response["Pragma"], "no-cache")
+
+    def test_customer_dashboard_and_auth_api_are_not_cached(self):
+        self.assert_not_cached(self.client.get("/dashboard/"))
+        self.assert_not_cached(self.client.get("/api/v1/auth/csrf/"))
+
+    def test_public_card_api_response_is_not_cached(self):
+        from apps.cards.models import Card
+        from apps.organizations.models import Organization
+
+        organization = Organization.objects.create(
+            name="Cache Control Clinic", slug="cache-control-clinic"
+        )
+        Card.objects.create(
+            organization=organization,
+            title="Public Card",
+            display_name="Cache Safe Contact",
+            slug="cache-safe-contact",
+            status=Card.Status.PUBLISHED,
+        )
+        response = self.client.get(
+            "/api/v1/cards/public/cards/cache-safe-contact/"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assert_not_cached(response)
+
+    def test_platform_and_django_admin_pages_are_not_cached(self):
+        user = get_user_model().objects.create_superuser(
+            email="cache-admin@example.com",
+            password="Strong-pass-123",
+        )
+        self.client.force_login(user)
+        self.assert_not_cached(self.client.get("/platform/"))
+        self.assert_not_cached(self.client.get("/admin/"))
