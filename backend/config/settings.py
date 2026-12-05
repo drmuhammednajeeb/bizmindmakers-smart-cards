@@ -163,7 +163,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.ScopedRateThrottle",
     ],
     "DEFAULT_THROTTLE_RATES": {
-        "anon": os.environ.get("DRF_ANON_RATE", "20/hour"),
+        "anon": os.environ.get("DRF_ANON_RATE", "600/hour"),
         "login": os.environ.get("DRF_LOGIN_RATE", "10/hour"),
         "register": os.environ.get("DRF_REGISTER_RATE", "5/hour"),
         "resend_verification": os.environ.get("DRF_RESEND_VERIFICATION_RATE", "5/hour"),

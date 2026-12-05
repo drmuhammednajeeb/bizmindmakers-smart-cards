@@ -596,3 +596,32 @@ class CardAnalyticsAndAuditTests(TestCase):
         self.assertTrue(AuditLog.objects.filter(action="card.created", target_id=str(created.id)).exists())
         api.delete(f"/api/v1/cards/organizations/{self.organization.id}/cards/{created.id}/")
         self.assertTrue(AuditLog.objects.filter(action="card.archived", target_id=str(created.id)).exists())
+
+
+@override_settings(REST_FRAMEWORK={
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {"anon": "2/hour"},
+})
+class PublicCardAnonymousRateLimitTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.organization = Organization.objects.create(
+            name="Rate Limit Clinic", slug="rate-limit-clinic"
+        )
+        self.card = Card.objects.create(
+            organization=self.organization,
+            title="Public Rate Limit Card",
+            slug="public-rate-limit-card",
+            display_name="Rate Limited Contact",
+            status=Card.Status.PUBLISHED,
+        )
+
+    def test_public_card_page_has_a_bounded_anonymous_request_rate(self):
+        first = self.client.get("/c/public-rate-limit-card/")
+        second = self.client.get("/c/public-rate-limit-card/")
+        third = self.client.get("/c/public-rate-limit-card/")
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(third.status_code, 429)
