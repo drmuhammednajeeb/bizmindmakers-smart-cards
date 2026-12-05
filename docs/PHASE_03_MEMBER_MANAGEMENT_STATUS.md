@@ -1,7 +1,7 @@
 # Phase 03 — Organization Member Management
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Implementation committed; automated CI verification is pending.  
+**Status:** Implemented; included in the successful PostgreSQL-backed CI run 47486584804.  
 **Scope:** Tenant-scoped listing and role/deactivation management for existing memberships.
 
 ## Implemented
@@ -28,7 +28,7 @@
 
 Coverage includes manager-only directory access, OWNER role changes, ADMIN restrictions, member self-change prevention, soft deactivation, editor/viewer restrictions, cross-tenant target isolation, and inactive-target denial.
 
-The tests have been committed, but no GitHub Actions run has yet been returned for the latest branch commits. Therefore this phase is **not marked verified** until CI completes.
+The member-management tests are included in the 34-test suite that passed in GitHub Actions run 47486584804. This verifies the automated test suite, not a production security certification.
 
 ## Not yet implemented
 
