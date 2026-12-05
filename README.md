@@ -1,58 +1,60 @@
 # BIZMINDMAKERS SMART CARDS
 
-A multi-tenant digital business card platform with QR codes, NFC-compatible links, and downloadable vCards.
+منصة احترافية متعددة العملاء لإنشاء وإدارة بطاقات أعمال رقمية تدعم QR وNFC وروابط التواصل وحفظ جهة الاتصال.
 
-## Project status
-- Repository bootstrap
-- Product: multi-tenant platform
-- Initial budget: SAR 0; free-tier services only
-- Languages: Arabic (default) and English
-- Responsive, mobile-first experience
-- Brand direction: matte black, royal navy, and gold
+## الحالة الحالية
+إعادة بناء نظيفة على الفرع `rebuild/clean-foundation`. هذا الفرع هو مساحة التطوير الجديدة؛ لا يُعد المنتج مكتملاً أو منشوراً.
 
-## Planned architecture
-- Frontend: HTML, CSS, and JavaScript (initial implementation)
-- Hosting: Cloudflare Pages
-- API: Cloudflare Workers
-- Database: Cloudflare D1
-- QR: generated in the browser or by a locally bundled library
-- NFC: NFC tags store the public HTTPS card URL; phone compatibility varies
-- vCard: generated as a downloadable contact file
+## مواصفات المنتج
+- منصة Multi-Tenant واحدة تخدم عدة عملاء مع عزل بيانات صارم.
+- صفحة عامة مستقلة لكل بطاقة عبر رابط HTTPS ثابت.
+- لوحة عميل لإدارة الملف الشخصي والبطاقات والروابط والمظهر.
+- لوحة إدارة مركزية لإدارة العملاء والحسابات والبطاقات.
+- QR قابل للتنزيل، وvCard لحفظ جهة الاتصال، ورابط جاهز للكتابة على NFC.
+- العربية افتراضياً مع دعم الإنجليزية وRTL/LTR.
+- تصميم متجاوب للجوال والكمبيوتر.
+- إحصائيات أساسية للزيارات مع تقليل جمع البيانات الشخصية.
+- لا اشتراكات مدفوعة ولا بوابات دفع ضمن الإصدار الأول.
 
-Free-tier quotas and provider terms must be rechecked before production launch. Zero-budget operation is a target, not a guarantee of unlimited usage or permanent free hosting.
+## التقنية المعتمدة
+- Backend: Python 3.12+ وDjango 5.2 وDjango REST Framework.
+- Database: PostgreSQL.
+- Frontend: HTML5 وCSS3 وJavaScript مع فصل واضح عن API.
+- Tests: Django Test Framework واختبارات API.
+- CI: GitHub Actions مع PostgreSQL service.
+- Deployment target: Vercel بعد اكتمال التطوير والاختبارات فقط.
 
-## Core product areas
-1. Public digital profile pages
-2. Customer dashboard for editing profile data and links
-3. Platform administrator dashboard
-4. Tenant-scoped authentication and authorization
-5. QR code and vCard generation
-6. NFC URL compatibility
-7. Basic privacy-conscious analytics
+لا نستخدم Supabase. لا نعد بأن الخدمات المجانية بلا حدود أو دائمة؛ تُراجع شروط وحدود كل مزود قبل الإطلاق.
 
-## Security principles
-- Enforce tenant isolation on the server for every tenant-owned record.
-- Never trust tenant IDs, roles, or permissions supplied by the browser.
-- Keep secrets and API credentials out of the repository.
-- Use HTTPS for all public card URLs.
-- Collect only the personal data required to operate a card.
-- Add audit logging for sensitive administrative actions.
+## مبادئ الأمان
+- التحقق من الهوية والصلاحيات على الخادم.
+- فرض Tenant Isolation على كل قراءة وكتابة.
+- عدم الثقة في tenant_id أو role المرسل من المتصفح.
+- عدم كشف البطاقات غير المنشورة أو المعطلة.
+- عدم تخزين الأسرار أو بيانات العملاء الحقيقية في Git.
+- حماية نقاط الإدارة وتسجيل العمليات الحساسة.
 
-## Development rules
-- Do not commit secrets, access tokens, .env files, customer data, or production exports.
-- Keep changes small and verifiable.
-- Add tests for authentication, authorization, tenant isolation, and public card behavior.
-- Back up local work before destructive or broad changes.
+## قواعد التطوير
+1. التطوير على هذا الفرع، وعدم تعديل `main` أو دمج أي شيء إليه دون موافقة صريحة.
+2. لا يُعلن نجاح أي ميزة قبل تشغيل اختبارها.
+3. كل مرحلة تشمل كوداً واختبارات وتوثيقاً.
+4. لا نشر تجريبي على Vercel؛ النشر بعد اكتمال المنصة ومراجعتها.
+5. أي تغيير هدّام يجب أن يسبقه تحقق ونسخة قابلة للاسترجاع.
 
-## Initial milestones
-- [ ] Repository and architecture baseline
-- [ ] Static responsive UI prototype
-- [ ] Database schema and migrations
-- [ ] Authentication and tenant isolation
-- [ ] Card editor and public profile
-- [ ] QR and vCard
-- [ ] NFC device testing
-- [ ] Deployment and security verification
+## مراحل البناء
+- [ ] الأساس التقني وCI قابلان للتشغيل
+- [ ] الحسابات والمصادقة واستعادة كلمة المرور
+- [ ] المؤسسات والعضويات وعزل العملاء
+- [ ] إدارة البطاقات والروابط والمظهر
+- [ ] الصفحة العامة وQR وvCard
+- [ ] لوحة العميل
+- [ ] لوحة الإدارة المركزية
+- [ ] التحليلات وسجل التدقيق
+- [ ] اختبارات الأمان والجودة والتوثيق
+- [ ] تجهيز Vercel والنشر النهائي بعد الاعتماد
+
+## تشغيل محلي
+راجع `backend/README.md` بعد اكتمال إعداد البيئة المحلية. لا توجد حالياً قاعدة بيانات إنتاج أو خدمة مستضافة مرتبطة بالمشروع.
 
 ## License
-No open-source license has been selected. All rights are reserved unless a license is added explicitly.
+لم يتم اختيار ترخيص مفتوح المصدر. جميع الحقوق محفوظة ما لم يضاف ترخيص صريح.
