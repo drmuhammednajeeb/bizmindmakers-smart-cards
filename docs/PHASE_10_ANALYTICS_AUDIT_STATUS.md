@@ -1,7 +1,7 @@
 # Phase 10 — Analytics and Audit Trail
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** API and dashboards implemented; CI run 47489407649 passed on the dashboard integration commit. Organization and membership audit coverage is being extended in the current commit.
+**Status:** API and dashboards implemented and verified by GitHub Actions run 47489576119.
 
 ## Implemented
 - Privacy-minimal daily aggregate metrics per card: page views, QR endpoint requests, and vCard downloads.
@@ -19,4 +19,4 @@
 - `GET /api/v1/platform/audit/`
 
 ## Verification
-GitHub Actions run **47489407649** passed on commit `7c02038601779295d3c7aaf188d08a55a436aa3d` with all **74 tests**. The current commit adds organization creation and membership-change audit coverage; its CI run is pending. PostgreSQL-backed tests cover daily metric increments, organization-scoped analytics, cross-tenant denial, role-gated audit access, and audit event creation. The customer dashboard and central platform dashboard display analytics/audit data. This is automated verification, not a production analytics accuracy audit.
+GitHub Actions run **47489576119** completed successfully on commit `b36175e905fbce449e25f1d5a8af7dbc9fe82fcc`. PostgreSQL 16-backed CI passed compilation, Django checks, migration consistency, and all **76 tests** (`Ran 76 tests`, `OK`). PostgreSQL-backed tests cover daily metric increments, organization-scoped analytics, cross-tenant denial, role-gated audit access, and audit event creation. The customer dashboard and central platform dashboard display analytics/audit data. This is automated verification, not a production analytics accuracy audit.

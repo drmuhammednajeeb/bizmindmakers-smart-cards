@@ -32,6 +32,8 @@ jobs:
     env:
       DJANGO_SECRET_KEY: ci-only-not-for-production
       DJANGO_DEBUG: "False"
+      DJANGO_SECURE_SSL_REDIRECT: "False"
+      DJANGO_HSTS_SECONDS: "0"
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
       DATABASE_URL: postgresql://smartcards:smartcards-ci-password@127.0.0.1:5432/smartcards
     steps:
