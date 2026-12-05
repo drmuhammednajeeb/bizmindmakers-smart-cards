@@ -128,6 +128,11 @@ class OrganizationMemberManagementTests(TestCase):
             },
         )
 
+    def test_editor_cannot_view_member_directory(self):
+        self.authenticate(self.editor)
+        response = self.client.get(self.members_url)
+        self.assertEqual(response.status_code, 404)
+
     def test_owner_can_change_another_members_role(self):
         self.authenticate(self.owner)
         response = self.client.patch(
