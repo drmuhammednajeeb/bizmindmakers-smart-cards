@@ -83,6 +83,23 @@ else:
         "CONN_MAX_AGE": DJANGO_DB_CONN_MAX_AGE,
     }}
 
+# Use the shared database cache whenever a PostgreSQL DATABASE_URL is configured.
+# Local development without DATABASE_URL keeps a process-local cache.
+if DATABASE_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+            "LOCATION": "django_cache",
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "bizmindmakers-smart-cards-local",
+        }
+    }
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

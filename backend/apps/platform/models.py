@@ -32,3 +32,14 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.action} · {self.target_type}:{self.target_id}"
+
+
+class SharedCacheEntry(models.Model):
+    """Database table used by Django's shared DatabaseCache backend."""
+
+    cache_key = models.CharField(max_length=255, primary_key=True)
+    value = models.TextField()
+    expires = models.DateTimeField(db_index=True)
+
+    class Meta:
+        db_table = "django_cache"
