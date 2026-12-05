@@ -1,7 +1,7 @@
 # Phase 22 — Account Display Name Settings
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Authenticated profile update API, dashboard form, and tests committed; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47493329855.
 
 ## Changes
 - Added authenticated `PATCH /api/v1/auth/me/` to update the account display name only.
@@ -11,4 +11,4 @@
 - Added a profile form to the customer dashboard and updates the visible account header after save.
 
 ## Verification
-Tests cover authenticated updates and anonymous denial. CI result is pending.
+GitHub Actions run **47493329855** passed on commit `ea9de97d505ee595dba7fc8b42c284a85f2de80c` using PostgreSQL 16. All **102 tests** passed (`Ran 102 tests`, `OK`), including authenticated profile updates and anonymous denial.
