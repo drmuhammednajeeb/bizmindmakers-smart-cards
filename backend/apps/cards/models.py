@@ -120,3 +120,25 @@ class CardTheme(models.Model):
 
     def __str__(self):
         return f"{self.card.slug}: {self.preset}"
+
+
+class CardDailyMetric(models.Model):
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="metrics")
+    metric_date = models.DateField()
+    page_views = models.PositiveIntegerField(default=0)
+    qr_requests = models.PositiveIntegerField(default=0)
+    vcard_downloads = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-metric_date",)
+        constraints = [
+            models.UniqueConstraint(fields=("card", "metric_date"), name="uniq_card_daily_metric"),
+        ]
+        indexes = [
+            models.Index(fields=("card", "metric_date"), name="card_metric_date_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.card.slug}: {self.metric_date}"

@@ -33,3 +33,6 @@ class CardLinkAdmin(admin.ModelAdmin):
 @admin.register(CardTheme)
 class CardThemeAdmin(admin.ModelAdmin):
     list_display = ("card", "preset", "primary_color", "accent_color")
+
+from .models import CardDailyMetric
+admin.site.register(CardDailyMetric)

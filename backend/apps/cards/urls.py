@@ -6,12 +6,16 @@ from .views import (
     CardThemeView,
     OrganizationCardDetailView,
     OrganizationCardListCreateView,
+    OrganizationAnalyticsView,
+    OrganizationAuditLogView,
     PublicCardQrView,
     PublicCardVCardView,
     PublicCardView,
 )
 
 urlpatterns = [
+    path("organizations/<uuid:organization_id>/analytics/", OrganizationAnalyticsView.as_view(), name="organization-analytics"),
+    path("organizations/<uuid:organization_id>/audit/", OrganizationAuditLogView.as_view(), name="organization-audit-log"),
     path(
         "organizations/<uuid:organization_id>/cards/",
         OrganizationCardListCreateView.as_view(),

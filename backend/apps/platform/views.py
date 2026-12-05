@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.cards.models import Card
+from .audit import record_audit
 from apps.organizations.models import Membership, Organization
 
 User = get_user_model()
@@ -53,6 +54,8 @@ class PlatformOrganizationStatusView(APIView):
             return Response({"is_active": ["A boolean value is required."]}, status=400)
         organization.is_active = value
         organization.save(update_fields=["is_active", "updated_at"])
+        record_audit(actor=request.user, organization=organization, action="organization.status_changed",
+                     target_type="organization", target_id=organization.id, metadata={"is_active": value})
         return Response({"id": str(organization.id), "is_active": organization.is_active})
 
 
@@ -85,6 +88,8 @@ class PlatformUserStatusView(APIView):
                 return Response({"detail": "At least one active superuser must remain."}, status=400)
         user.is_active = value
         user.save(update_fields=["is_active"])
+        record_audit(actor=request.user, action="user.status_changed", target_type="user",
+                     target_id=user.pk, metadata={"is_active": value})
         return Response({"id": user.pk, "is_active": user.is_active})
 
 
@@ -112,6 +117,8 @@ class PlatformCardStatusView(APIView):
             return Response({"status": ["Invalid card status."]}, status=400)
         card.status = value
         card.save(update_fields=["status", "updated_at"])
+        record_audit(actor=request.user, organization=card.organization, action="card.platform_status_changed",
+                     target_type="card", target_id=card.id, metadata={"status": value})
         return Response({"id": str(card.id), "status": card.status})
 
 
@@ -119,3 +126,20 @@ class PlatformCardStatusView(APIView):
 @ensure_csrf_cookie
 def platform_dashboard_page(request):
     return render(request, "platform/dashboard.html")
+
+
+
+from .models import AuditLog
+
+
+class PlatformAuditLogView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def get(self, request):
+        events = AuditLog.objects.select_related("actor", "organization")[:200]
+        return Response([{
+            "action": event.action, "target_type": event.target_type, "target_id": event.target_id,
+            "actor": event.actor.email if event.actor else None,
+            "organization": event.organization.name if event.organization else None,
+            "metadata": event.metadata, "created_at": event.created_at,
+        } for event in events])

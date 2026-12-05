@@ -1,8 +1,13 @@
 from django.conf import settings
+from datetime import timedelta
+
 from django.db import IntegrityError
+from django.db.models import F, Q, Sum, Value
+from django.db.models.functions import Coalesce
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 import qrcode
 from qrcode.image.svg import SvgPathImage
 from rest_framework import permissions, status
@@ -12,11 +17,24 @@ from rest_framework.views import APIView
 from apps.organizations.access import get_active_membership_or_404
 from apps.organizations.models import Membership
 
-from .models import Card, CardLink, CardTheme
+from apps.platform.audit import record_audit
+from apps.platform.models import AuditLog
+
+from .models import Card, CardDailyMetric, CardLink, CardTheme
 from .serializers import CardLinkSerializer, CardSerializer, CardThemeSerializer, PublicCardSerializer
 
 
 WRITE_ROLES = [Membership.Role.OWNER, Membership.Role.ADMIN, Membership.Role.EDITOR]
+
+
+def _record_metric(card, field):
+    metric, _ = CardDailyMetric.objects.get_or_create(card=card, metric_date=timezone.localdate())
+    CardDailyMetric.objects.filter(pk=metric.pk).update(**{field: F(field) + 1})
+
+
+def _audit_card(request, action, card, metadata=None):
+    record_audit(actor=request.user, organization=card.organization, action=action,
+                 target_type="card", target_id=str(card.id), metadata=metadata or {})
 
 
 def _membership(request, organization_id, *, write=False):
@@ -59,6 +77,7 @@ class OrganizationCardListCreateView(APIView):
         except IntegrityError:
             return Response({"slug": ["This public card URL is already in use."]}, status=400)
         CardTheme.objects.create(card=card)
+        _audit_card(request, "card.created", card, {"status": card.status})
         return Response(CardSerializer(card).data, status=status.HTTP_201_CREATED)
 
 
@@ -73,12 +92,15 @@ class OrganizationCardDetailView(APIView):
     def patch(self, request, organization_id, card_id):
         _membership(request, organization_id, write=True)
         card = _get_card(organization_id, card_id)
+        previous_status = card.status
         serializer = CardSerializer(card, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         try:
             serializer.save()
         except IntegrityError:
             return Response({"slug": ["This public card URL is already in use."]}, status=400)
+        action = "card.status_changed" if card.status != previous_status else "card.updated"
+        _audit_card(request, action, card, {"status": card.status})
         return Response(CardSerializer(card).data)
 
     def delete(self, request, organization_id, card_id):
@@ -86,6 +108,7 @@ class OrganizationCardDetailView(APIView):
         card = _get_card(organization_id, card_id)
         card.is_archived = True
         card.save(update_fields=["is_archived", "updated_at"])
+        _audit_card(request, "card.archived", card)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -107,6 +130,9 @@ class CardLinkListCreateView(APIView):
             link = serializer.save(card=card)
         except IntegrityError:
             return Response({"url": ["This link is already attached to the card."]}, status=400)
+        record_audit(actor=request.user, organization=card.organization, action="card.link_created",
+                     target_type="card_link", target_id=str(link.id),
+                     metadata={"card_id": str(card.id), "kind": link.kind})
         return Response(CardLinkSerializer(link).data, status=status.HTTP_201_CREATED)
 
 
@@ -133,6 +159,8 @@ class CardLinkDetailView(APIView):
         link = self._get_link(organization_id, card_id, link_id)
         link.is_active = False
         link.save(update_fields=["is_active"])
+        record_audit(actor=request.user, organization=link.card.organization, action="card.link_disabled",
+                     target_type="card_link", target_id=str(link.id), metadata={"card_id": str(link.card_id)})
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -152,6 +180,8 @@ class CardThemeView(APIView):
         serializer = CardThemeSerializer(theme, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        record_audit(actor=request.user, organization=card.organization, action="card.theme_updated",
+                     target_type="card", target_id=str(card.id), metadata={"preset": theme.preset})
         return Response(CardThemeSerializer(theme).data)
 
 
@@ -202,6 +232,7 @@ class PublicCardView(APIView):
 
     def get(self, request, slug):
         card = _get_published_card(slug)
+        _record_metric(card, "page_views")
         return Response(PublicCardSerializer(card).data)
 
 
@@ -211,6 +242,7 @@ class PublicCardQrView(APIView):
 
     def get(self, request, slug):
         card = _get_published_card(slug)
+        _record_metric(card, "qr_requests")
         public_url = f"{settings.CARD_PUBLIC_BASE_URL}/{card.slug}/"
         qr = qrcode.QRCode(
             version=None,
@@ -230,6 +262,7 @@ class PublicCardVCardView(APIView):
 
     def get(self, request, slug):
         card = _get_published_card(slug)
+        _record_metric(card, "vcard_downloads")
         lines = [
             "BEGIN:VCARD",
             "VERSION:3.0",
@@ -273,6 +306,7 @@ class PublicCardPageView(APIView):
 
     def get(self, request, slug):
         card = _get_published_card(slug)
+        _record_metric(card, "page_views")
         theme = getattr(card, "theme", None)
         context = {
             "card": card,
@@ -291,3 +325,48 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 @ensure_csrf_cookie
 def customer_dashboard_page(request):
     return render(request, "cards/customer_dashboard.html")
+
+
+
+class OrganizationAnalyticsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, organization_id):
+        _membership(request, organization_id)
+        start_date = timezone.localdate() - timedelta(days=29)
+        cards = Card.objects.filter(
+            organization_id=organization_id, organization__is_active=True, is_archived=False
+        ).annotate(
+            views=Coalesce(Sum("metrics__page_views", filter=Q(metrics__metric_date__gte=start_date)), Value(0)),
+            qr_requests_total=Coalesce(Sum("metrics__qr_requests", filter=Q(metrics__metric_date__gte=start_date)), Value(0)),
+            vcard_downloads_total=Coalesce(Sum("metrics__vcard_downloads", filter=Q(metrics__metric_date__gte=start_date)), Value(0)),
+        ).order_by("title")
+        rows = [{
+            "card_id": str(card.id), "title": card.title, "display_name": card.display_name,
+            "slug": card.slug, "views": card.views,
+            "qr_requests": card.qr_requests_total, "vcard_downloads": card.vcard_downloads_total,
+        } for card in cards]
+        return Response({
+            "period_days": 30, "from": start_date, "to": timezone.localdate(),
+            "totals": {
+                "views": sum(row["views"] for row in rows),
+                "qr_requests": sum(row["qr_requests"] for row in rows),
+                "vcard_downloads": sum(row["vcard_downloads"] for row in rows),
+            },
+            "cards": rows,
+        })
+
+
+class OrganizationAuditLogView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, organization_id):
+        membership = _membership(request, organization_id)
+        if membership.role not in {Membership.Role.OWNER, Membership.Role.ADMIN}:
+            return Response({"detail": "You do not have permission to view the audit log."}, status=403)
+        events = AuditLog.objects.filter(organization_id=organization_id).select_related("actor")[:100]
+        return Response([{
+            "action": event.action, "target_type": event.target_type, "target_id": event.target_id,
+            "actor": event.actor.email if event.actor else None, "metadata": event.metadata,
+            "created_at": event.created_at,
+        } for event in events])

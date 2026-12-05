@@ -71,3 +71,27 @@ class PlatformAdminAPITests(TestCase):
     def test_platform_page_requires_staff_login(self):
         response = self.client.get("/platform/")
         self.assertEqual(response.status_code, 302)
+
+
+from apps.platform.models import AuditLog
+
+
+class PlatformAuditLogTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.staff = User.objects.create_superuser(email="audit-platform@example.com", password="Strong-pass-123")
+        self.organization = Organization.objects.create(name="Audit Platform Org", slug="audit-platform-org")
+
+    def test_platform_status_mutations_create_audit_events(self):
+        self.client.force_authenticate(self.staff)
+        self.client.patch(
+            f"/api/v1/platform/organizations/{self.organization.id}/status/",
+            {"is_active": False}, format="json",
+        )
+        self.assertTrue(AuditLog.objects.filter(action="organization.status_changed", organization=self.organization).exists())
+
+    def test_only_staff_can_read_platform_audit_log(self):
+        self.client.force_authenticate(self.staff)
+        self.assertEqual(self.client.get("/api/v1/platform/audit/").status_code, 200)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get("/api/v1/platform/audit/").status_code, 403)

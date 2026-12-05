@@ -383,3 +383,75 @@ class CustomerDashboardPageTests(TestCase):
         user = User.objects.create_user(email="dashboard@example.com", password="Strong-pass-123")
         self.client.force_login(user)
         self.assertEqual(self.client.get("/dashboard/").status_code, 200)
+
+
+from django.utils import timezone
+from apps.cards.models import CardDailyMetric
+from apps.platform.models import AuditLog
+
+
+@override_settings(CARD_PUBLIC_BASE_URL="https://cards.example.test/c")
+class CardAnalyticsAndAuditTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(email="analytics-owner@example.com", password="Strong-pass-123")
+        self.viewer = User.objects.create_user(email="analytics-viewer@example.com", password="Strong-pass-123")
+        self.organization = Organization.objects.create(name="Analytics Org", slug="analytics-org")
+        Membership.objects.create(organization=self.organization, user=self.owner, role=Membership.Role.OWNER)
+        Membership.objects.create(organization=self.organization, user=self.viewer, role=Membership.Role.VIEWER)
+        self.card = Card.objects.create(
+            organization=self.organization, title="Analytics Card", slug="analytics-card",
+            status=Card.Status.PUBLISHED, display_name="Analytics Contact",
+        )
+        CardTheme.objects.create(card=self.card)
+
+    def test_public_page_qr_and_vcard_requests_increment_daily_metrics(self):
+        self.client.get("/c/analytics-card/")
+        self.client.get("/api/v1/cards/public/cards/analytics-card/qr.svg")
+        self.client.get("/api/v1/cards/public/cards/analytics-card/vcard/")
+        metric = CardDailyMetric.objects.get(card=self.card)
+        self.assertEqual(metric.page_views, 1)
+        self.assertEqual(metric.qr_requests, 1)
+        self.assertEqual(metric.vcard_downloads, 1)
+
+    def test_organization_analytics_are_scoped_to_membership(self):
+        CardDailyMetric.objects.create(
+            card=self.card, metric_date=timezone.localdate(),
+            page_views=8, qr_requests=3, vcard_downloads=2,
+        )
+        api = APIClient()
+        api.force_authenticate(self.viewer)
+        response = api.get(f"/api/v1/cards/organizations/{self.organization.id}/analytics/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["totals"], {"views": 8, "qr_requests": 3, "vcard_downloads": 2})
+        self.assertEqual(len(response.data["cards"]), 1)
+
+    def test_cross_tenant_analytics_returns_not_found(self):
+        other = Organization.objects.create(name="Other Analytics", slug="other-analytics")
+        api = APIClient()
+        api.force_authenticate(self.viewer)
+        self.assertEqual(api.get(f"/api/v1/cards/organizations/{other.id}/analytics/").status_code, 404)
+
+    def test_owner_can_read_organization_audit_log_but_viewer_cannot(self):
+        AuditLog.objects.create(
+            actor=self.owner, organization=self.organization,
+            action="card.created", target_type="card", target_id=str(self.card.id),
+        )
+        api = APIClient()
+        api.force_authenticate(self.owner)
+        self.assertEqual(api.get(f"/api/v1/cards/organizations/{self.organization.id}/audit/").status_code, 200)
+        api.force_authenticate(self.viewer)
+        self.assertEqual(api.get(f"/api/v1/cards/organizations/{self.organization.id}/audit/").status_code, 403)
+
+    def test_card_create_and_archive_write_audit_events(self):
+        api = APIClient()
+        api.force_authenticate(self.owner)
+        response = api.post(
+            f"/api/v1/cards/organizations/{self.organization.id}/cards/",
+            {"title": "Audit Card", "slug": "audit-card", "display_name": "Audit Contact"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        created = Card.objects.get(slug="audit-card")
+        self.assertTrue(AuditLog.objects.filter(action="card.created", target_id=str(created.id)).exists())
+        api.delete(f"/api/v1/cards/organizations/{self.organization.id}/cards/{created.id}/")
+        self.assertTrue(AuditLog.objects.filter(action="card.archived", target_id=str(created.id)).exists())
