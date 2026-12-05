@@ -51,7 +51,7 @@ class ContentSecurityPolicyNonceTests(TestCase):
         policy = response["Content-Security-Policy"]
         nonce_sources = re.findall(r"'nonce-([^']+)'", policy)
         self.assertEqual(len(nonce_sources), 1)
-        script_tags = re.findall(r"<script\\b[^>]*>", response.content.decode("utf-8"))
+        script_tags = re.findall(r"<script\b[^>]*>", response.content.decode("utf-8"))
         self.assertTrue(script_tags)
         for tag in script_tags:
             match = re.search(r'nonce="([^"]+)"', tag)
