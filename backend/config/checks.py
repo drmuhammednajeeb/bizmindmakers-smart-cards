@@ -26,7 +26,7 @@ def production_environment_checks(app_configs, **kwargs):
         ))
 
     allowed = {host.lower() for host in settings.ALLOWED_HOSTS}
-    if not allowed or allowed.issubset({"localhost", "127.0.0.1", "[::1]", "*"}):
+    if not allowed or "*" in allowed or allowed.issubset({"localhost", "127.0.0.1", "[::1]"}):
         errors.append(Error(
             "DJANGO_ALLOWED_HOSTS must include the actual production hostname and must not be wildcard-only.",
             id="bizmindmakers.E003",
@@ -77,6 +77,7 @@ def production_environment_checks(app_configs, **kwargs):
             frontend.hostname or "",
             public_base.hostname or "",
             settings.EMAIL_HOST.lower(),
+            sender_domain,
         ]
         if any(host.endswith(placeholder_hosts) for host in candidates):
             errors.append(Error(

@@ -212,7 +212,7 @@ class ProductionEnvironmentConfigTests(TestCase):
             "bizmindmakers.E006",
             "bizmindmakers.E007",
             "bizmindmakers.E008",
-            "bizmindmakers.E009",
+            "bizmindmakers.E010",
         }.issubset(error_ids))
 
     @patch.dict("os.environ", {"CI": "true"})
@@ -239,3 +239,19 @@ class ProductionEnvironmentConfigTests(TestCase):
         from config.checks import production_environment_checks
 
         self.assertEqual(production_environment_checks(None), [])
+
+
+    @patch.dict("os.environ", {"CI": "true"})
+    @override_settings(
+        DEBUG=False,
+        DATABASE_URL="postgresql://smartcards:secret@db.example.test:5432/smartcards",
+        CACHES={"default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "test",
+        }},
+    )
+    def test_postgres_production_rejects_process_local_cache(self):
+        from config.checks import production_environment_checks
+
+        error_ids = {error.id for error in production_environment_checks(None)}
+        self.assertIn("bizmindmakers.E009", error_ids)
