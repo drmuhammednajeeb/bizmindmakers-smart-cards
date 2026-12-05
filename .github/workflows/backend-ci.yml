@@ -69,4 +69,4 @@ jobs:
       - name: Run tests with coverage
         run: |
           coverage run --source=apps,config --omit='*/migrations/*,*/tests.py,*/tests/*,config/asgi.py,config/wsgi.py' manage.py test
-          coverage report -m
+          coverage report -m --fail-under=90
