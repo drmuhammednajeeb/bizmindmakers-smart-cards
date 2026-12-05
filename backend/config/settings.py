@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "apps.accounts.apps.AccountsConfig",
     "apps.organizations.apps.OrganizationsConfig",
+    "apps.cards.apps.CardsConfig",
 ]
 
 MIDDLEWARE = [

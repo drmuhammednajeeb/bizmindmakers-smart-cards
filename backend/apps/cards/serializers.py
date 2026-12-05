@@ -1,0 +1,107 @@
+from rest_framework import serializers
+
+from .models import Card, CardLink, CardTheme
+
+
+class CardLinkSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CardLink
+        fields = ("id", "kind", "label", "url", "sort_order", "is_active", "created_at")
+        read_only_fields = ("id", "created_at")
+
+
+class CardThemeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CardTheme
+        fields = ("preset", "primary_color", "accent_color", "updated_at")
+        read_only_fields = ("updated_at",)
+
+
+class CardSerializer(serializers.ModelSerializer):
+    links = CardLinkSerializer(many=True, read_only=True)
+    theme = CardThemeSerializer(read_only=True)
+
+    class Meta:
+        model = Card
+        fields = (
+            "id",
+            "title",
+            "slug",
+            "status",
+            "display_name",
+            "job_title",
+            "company",
+            "bio",
+            "email",
+            "phone",
+            "whatsapp",
+            "website",
+            "address",
+            "city",
+            "country",
+            "avatar_url",
+            "show_email",
+            "show_phone",
+            "show_address",
+            "links",
+            "theme",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("id", "links", "theme", "created_at", "updated_at")
+
+
+class PublicCardLinkSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CardLink
+        fields = ("kind", "label", "url", "sort_order")
+
+
+class PublicCardSerializer(serializers.ModelSerializer):
+    links = serializers.SerializerMethodField()
+    theme = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Card
+        fields = (
+            "title",
+            "slug",
+            "display_name",
+            "job_title",
+            "company",
+            "bio",
+            "email",
+            "phone",
+            "whatsapp",
+            "website",
+            "address",
+            "city",
+            "country",
+            "avatar_url",
+            "links",
+            "theme",
+        )
+
+    def get_links(self, obj):
+        links = obj.links.filter(is_active=True)
+        return PublicCardLinkSerializer(links, many=True).data
+
+    def get_theme(self, obj):
+        try:
+            theme = obj.theme
+        except CardTheme.DoesNotExist:
+            return None
+        return CardThemeSerializer(theme).data
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not instance.show_email:
+            data.pop("email", None)
+        if not instance.show_phone:
+            data.pop("phone", None)
+            data.pop("whatsapp", None)
+        if not instance.show_address:
+            data.pop("address", None)
+            data.pop("city", None)
+            data.pop("country", None)
+        return data

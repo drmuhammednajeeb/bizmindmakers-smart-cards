@@ -1,0 +1,221 @@
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import TestCase
+from rest_framework.test import APIClient
+
+from apps.organizations.models import Membership, Organization
+from .models import Card, CardLink, CardTheme
+
+User = get_user_model()
+
+
+class CardTenantAPITests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+        self.owner = User.objects.create_user(email="card-owner@example.com", password="Strong-pass-123")
+        self.editor = User.objects.create_user(email="card-editor@example.com", password="Strong-pass-123")
+        self.viewer = User.objects.create_user(email="card-viewer@example.com", password="Strong-pass-123")
+        self.foreign_user = User.objects.create_user(email="foreign-owner@example.com", password="Strong-pass-123")
+        self.organization = Organization.objects.create(name="Cards Clinic", slug="cards-clinic")
+        self.foreign_organization = Organization.objects.create(name="Foreign Cards", slug="foreign-cards")
+        Membership.objects.create(organization=self.organization, user=self.owner, role=Membership.Role.OWNER)
+        Membership.objects.create(organization=self.organization, user=self.editor, role=Membership.Role.EDITOR)
+        Membership.objects.create(organization=self.organization, user=self.viewer, role=Membership.Role.VIEWER)
+        Membership.objects.create(organization=self.foreign_organization, user=self.foreign_user, role=Membership.Role.OWNER)
+        self.collection_url = f"/api/v1/cards/organizations/{self.organization.id}/cards/"
+
+    def authenticate(self, user):
+        self.client.force_authenticate(user=user)
+
+    def make_card(self, **overrides):
+        values = {
+            "organization": self.organization,
+            "title": "Professional Card",
+            "slug": "professional-card",
+            "status": Card.Status.DRAFT,
+            "display_name": "Dr Example",
+            "email": "doctor@example.com",
+            "phone": "+966500000000",
+            "whatsapp": "+966500000000",
+            "address": "Jeddah",
+            "city": "Jeddah",
+            "country": "Saudi Arabia",
+        }
+        values.update(overrides)
+        return Card.objects.create(**values)
+
+    def test_owner_can_create_card_and_default_theme(self):
+        self.authenticate(self.owner)
+        response = self.client.post(
+            self.collection_url,
+            {
+                "title": "New Professional Card",
+                "slug": "new-professional-card",
+                "display_name": "Dr New",
+                "job_title": "Consultant",
+                "company": "Example Group",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        card = Card.objects.get(slug="new-professional-card")
+        self.assertEqual(card.organization, self.organization)
+        self.assertTrue(CardTheme.objects.filter(card=card).exists())
+        self.assertEqual(response.data["theme"]["preset"], CardTheme.Preset.MIDNIGHT_GOLD)
+
+    def test_viewer_can_list_but_cannot_create_cards(self):
+        self.make_card()
+        self.authenticate(self.viewer)
+        listing = self.client.get(self.collection_url)
+        create = self.client.post(
+            self.collection_url,
+            {"title": "Viewer Card", "slug": "viewer-card", "display_name": "Viewer"},
+            format="json",
+        )
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual(len(listing.data), 1)
+        self.assertEqual(create.status_code, 404)
+
+    def test_editor_can_create_and_publish_card(self):
+        self.authenticate(self.editor)
+        created = self.client.post(
+            self.collection_url,
+            {"title": "Editor Card", "slug": "editor-card", "display_name": "Editor"},
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        updated = self.client.patch(
+            f"{self.collection_url}{created.data['id']}/",
+            {"status": Card.Status.PUBLISHED},
+            format="json",
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.data["status"], Card.Status.PUBLISHED)
+
+    def test_cross_tenant_card_lookup_returns_404(self):
+        foreign_card = Card.objects.create(
+            organization=self.foreign_organization,
+            title="Foreign Card",
+            slug="foreign-card",
+            display_name="Foreign",
+        )
+        self.authenticate(self.owner)
+        response = self.client.get(f"{self.collection_url}{foreign_card.id}/")
+        self.assertEqual(response.status_code, 404)
+
+    def test_archived_card_is_removed_from_tenant_list_and_public_view(self):
+        card = self.make_card(status=Card.Status.PUBLISHED)
+        self.authenticate(self.owner)
+        response = self.client.delete(f"{self.collection_url}{card.id}/")
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Card.objects.get(id=card.id).is_archived)
+        public = self.client.get(f"/api/v1/cards/public/cards/{card.slug}/")
+        self.assertEqual(public.status_code, 404)
+        listing = self.client.get(self.collection_url)
+        self.assertEqual(len(listing.data), 0)
+
+    def test_public_card_hides_private_contact_fields(self):
+        card = self.make_card(
+            status=Card.Status.PUBLISHED,
+            show_email=False,
+            show_phone=True,
+            show_address=False,
+        )
+        CardTheme.objects.create(card=card)
+        response = APIClient().get(f"/api/v1/cards/public/cards/{card.slug}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("email", response.data)
+        self.assertIn("phone", response.data)
+        self.assertIn("whatsapp", response.data)
+        self.assertNotIn("address", response.data)
+        self.assertNotIn("city", response.data)
+        self.assertNotIn("organization", response.data)
+        self.assertNotIn("status", response.data)
+
+    def test_public_card_is_not_visible_until_published(self):
+        card = self.make_card(status=Card.Status.DRAFT)
+        response = APIClient().get(f"/api/v1/cards/public/cards/{card.slug}/")
+        self.assertEqual(response.status_code, 404)
+
+    def test_inactive_organization_public_card_is_hidden(self):
+        card = self.make_card(status=Card.Status.PUBLISHED)
+        self.organization.is_active = False
+        self.organization.save(update_fields=["is_active"])
+        response = APIClient().get(f"/api/v1/cards/public/cards/{card.slug}/")
+        self.assertEqual(response.status_code, 404)
+
+    def test_website_rejects_non_http_scheme(self):
+        self.authenticate(self.owner)
+        response = self.client.post(
+            self.collection_url,
+            {
+                "title": "Invalid URL Card",
+                "slug": "invalid-url-card",
+                "display_name": "Invalid",
+                "website": "ftp://files.example.test/profile",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_link_is_scoped_and_only_active_links_are_public(self):
+        card = self.make_card(status=Card.Status.PUBLISHED)
+        CardTheme.objects.create(card=card)
+        active = CardLink.objects.create(
+            card=card,
+            kind=CardLink.Kind.LINKEDIN,
+            label="LinkedIn",
+            url="https://www.linkedin.com/in/example",
+        )
+        CardLink.objects.create(
+            card=card,
+            kind=CardLink.Kind.INSTAGRAM,
+            label="Instagram",
+            url="https://www.instagram.com/example",
+            is_active=False,
+        )
+        public = APIClient().get(f"/api/v1/cards/public/cards/{card.slug}/")
+        self.assertEqual(public.status_code, 200)
+        self.assertEqual(len(public.data["links"]), 1)
+        self.assertEqual(public.data["links"][0]["kind"], CardLink.Kind.LINKEDIN)
+
+        self.authenticate(self.owner)
+        scoped = self.client.get(f"{self.collection_url}{card.id}/links/")
+        self.assertEqual(scoped.status_code, 200)
+        self.assertEqual([row["id"] for row in scoped.data], [str(active.id)])
+
+    def test_viewer_cannot_manage_links(self):
+        card = self.make_card()
+        self.authenticate(self.viewer)
+        response = self.client.post(
+            f"{self.collection_url}{card.id}/links/",
+            {"kind": CardLink.Kind.WEBSITE, "label": "Website", "url": "https://example.com"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_theme_rejects_invalid_hex_colors(self):
+        card = self.make_card()
+        CardTheme.objects.create(card=card)
+        self.authenticate(self.owner)
+        response = self.client.patch(
+            f"{self.collection_url}{card.id}/theme/",
+            {"accent_color": "gold"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_public_contact_fields_appear_only_when_explicitly_enabled(self):
+        card = self.make_card(
+            status=Card.Status.PUBLISHED,
+            show_email=True,
+            show_phone=True,
+            show_address=True,
+        )
+        CardTheme.objects.create(card=card)
+        response = APIClient().get(f"/api/v1/cards/public/cards/{card.slug}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["email"], "doctor@example.com")
+        self.assertEqual(response.data["phone"], "+966500000000")
+        self.assertEqual(response.data["address"], "Jeddah")
