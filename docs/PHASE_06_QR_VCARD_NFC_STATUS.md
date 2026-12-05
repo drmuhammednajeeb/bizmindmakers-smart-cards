@@ -1,7 +1,7 @@
 # Phase 06 — QR, vCard, and NFC URL
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Implementation committed; PostgreSQL CI verification pending.
+**Status:** Implemented and verified by GitHub Actions run 47487559841.
 
 ## Implemented
 
@@ -26,4 +26,4 @@ The QR code and NFC payload currently point to the configured canonical frontend
 
 ## Verification
 
-Tests cover canonical URL metadata, SVG QR output, unpublished-card denial, vCard privacy, escaping, and vCard publication gating. CI must pass before this phase is marked verified.
+GitHub Actions run **47487559841** completed successfully on commit `da518c4d27a7fb5cbb68e2aac262db99dc5125ef`. PostgreSQL 16-backed CI passed Python compilation, Django system checks, migration consistency (`No changes detected`), and all **53 tests** (`Ran 53 tests`, `OK`). The tests cover canonical URL metadata, SVG QR output, unpublished-card denial, vCard privacy, escaping, and vCard publication gating. This verifies the committed API and test suite, not production security certification.
