@@ -248,6 +248,73 @@ class CardTenantAPITests(TestCase):
         self.assertEqual(response.data["phone"], "+966500000000")
         self.assertEqual(response.data["address"], "Jeddah")
 
+    def test_owner_can_create_card_link_and_audit_it(self):
+        from apps.platform.models import AuditLog
+
+        card = self.make_card()
+        self.authenticate(self.owner)
+        response = self.client.post(
+            f"{self.collection_url}{card.id}/links/",
+            {"kind": CardLink.Kind.WEBSITE, "label": "Website", "url": "https://example.test"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        link = CardLink.objects.get(card=card, url="https://example.test")
+        self.assertEqual(response.data["id"], str(link.id))
+        self.assertTrue(AuditLog.objects.filter(
+            actor=self.owner, action="card.link_created", target_id=str(link.id)
+        ).exists())
+
+    def test_owner_can_disable_card_link_and_audit_it(self):
+        from apps.platform.models import AuditLog
+
+        card = self.make_card()
+        link = CardLink.objects.create(
+            card=card, kind=CardLink.Kind.LINKEDIN,
+            label="LinkedIn", url="https://linkedin.example.test/profile",
+        )
+        self.authenticate(self.owner)
+        response = self.client.delete(
+            f"{self.collection_url}{card.id}/links/{link.id}/"
+        )
+        self.assertEqual(response.status_code, 204)
+        link.refresh_from_db()
+        self.assertFalse(link.is_active)
+        self.assertTrue(AuditLog.objects.filter(
+            actor=self.owner, action="card.link_disabled", target_id=str(link.id)
+        ).exists())
+
+    def test_owner_can_get_default_theme_when_missing(self):
+        card = self.make_card()
+        self.authenticate(self.owner)
+        response = self.client.get(f"{self.collection_url}{card.id}/theme/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["preset"], CardTheme.Preset.MIDNIGHT_GOLD)
+        self.assertTrue(CardTheme.objects.filter(card=card).exists())
+
+    def test_owner_can_update_card_theme_and_audit_it(self):
+        from apps.platform.models import AuditLog
+
+        card = self.make_card()
+        CardTheme.objects.create(card=card)
+        self.authenticate(self.owner)
+        response = self.client.patch(
+            f"{self.collection_url}{card.id}/theme/",
+            {"preset": CardTheme.Preset.ROYAL_NAVY, "primary_color": "#123456"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["preset"], CardTheme.Preset.ROYAL_NAVY)
+        self.assertEqual(response.data["primary_color"], "#123456")
+        self.assertTrue(AuditLog.objects.filter(
+            actor=self.owner, action="card.theme_updated", target_id=str(card.id)
+        ).exists())
+
+    def test_public_api_returns_null_theme_when_theme_is_missing(self):
+        card = self.make_card(status=Card.Status.PUBLISHED)
+        response = APIClient().get(f"/api/v1/cards/public/cards/{card.slug}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.data["theme"])
 
 
 @override_settings(CARD_PUBLIC_BASE_URL="https://cards.example.test/c/")
@@ -312,6 +379,17 @@ class PublicCardExportTests(TestCase):
         self.assertIn(r"ORG:Example\, Group", body)
         self.assertIn(r"NOTE:First line\; second line", body)
         self.assertTrue(response["Content-Disposition"].endswith('filename="export-card.vcf"'))
+
+    def test_vcard_folds_long_utf8_lines_within_75_octets(self):
+        self.card.bio = "استشاري أمراض القلب " * 20
+        self.card.save(update_fields=["bio"])
+        response = APIClient().get(
+            f"/api/v1/cards/public/cards/{self.card.slug}/vcard/"
+        )
+        self.assertEqual(response.status_code, 200)
+        physical_lines = response.content.decode("utf-8").rstrip("\r\n").split("\r\n")
+        self.assertTrue(any(line.startswith(" ") for line in physical_lines))
+        self.assertTrue(all(len(line.encode("utf-8")) <= 75 for line in physical_lines))
 
     def test_vcard_includes_only_contact_fields_explicitly_enabled(self):
         self.card.show_email = True
