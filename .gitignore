@@ -29,3 +29,12 @@ Thumbs.db
 coverage/
 playwright-report/
 test-results/
+# Python / Django
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/

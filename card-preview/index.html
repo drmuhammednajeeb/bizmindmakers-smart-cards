@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18">
+<meta name="description" content="معاينة الكارت الرقمي — BIZMINDMAKERS SMART CARDS">
+<title>Digital Card Preview | BIZMINDMAKERS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070b13;--panel:#101827;--line:rgba(215,190,137,.2);--gold:#d7b56d;--gold2:#f0dcae;--muted:#9aa7ba;--white:#f5f3ed}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#233552 0,transparent 52%),var(--bg);color:var(--white);font-family:"IBM Plex Sans Arabic",sans-serif;display:flex;flex-direction:column}
+header{height:76px;padding:0 clamp(18px,5vw,70px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.08);background:#080d18b8;backdrop-filter:blur(16px)}
+.brand{display:flex;align-items:center;gap:11px}.mark{width:39px;height:39px;border:1px solid #d7b56d99;border-radius:12px;display:grid;place-items:center;color:var(--gold2);font:800 22px Manrope;background:linear-gradient(145deg,#d7b56d2e,#d7b56d08)}.brand strong{display:block;font:800 11px Manrope;letter-spacing:1.7px}.brand small{display:block;color:var(--gold);font:600 9px Manrope;letter-spacing:3px;margin-top:3px}
+.header-actions{display:flex;gap:10px;align-items:center}.demo{font-size:10px;color:#b8c3d3;border:1px solid #ffffff1c;border-radius:30px;padding:8px 12px}.lang{background:#111c2d;color:var(--gold2);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-weight:700;cursor:pointer}
+main{width:min(100% - 32px,1050px);margin:auto;display:grid;grid-template-columns:1fr 340px;gap:48px;align-items:center;padding:52px 0}
+.intro .eyebrow{color:var(--gold);font:700 10px Manrope;letter-spacing:2px}.intro h1{font-size:clamp(27px,4vw,43px);line-height:1.35;margin:13px 0 12px}.intro p{max-width:520px;color:var(--muted);line-height:2;font-size:14px}.feature-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}.feature{border:1px solid #ffffff12;background:#ffffff06;border-radius:13px;padding:14px;color:#c5cedb;font-size:11px}.feature b{display:block;color:var(--gold2);font-size:12px;margin-bottom:5px}
+.card-wrap{perspective:1200px}.card{position:relative;overflow:hidden;border:1px solid #d7b56d70;border-radius:25px;padding:25px 23px 19px;min-height:560px;background:radial-gradient(circle at 83% 12%,#d7b56d24,transparent 31%),linear-gradient(150deg,#18263b,#090f1b 72%);box-shadow:0 35px 90px #0009,inset 0 1px #ffffff12;display:flex;flex-direction:column;isolation:isolate}
+.card:before,.card:after{content:"";position:absolute;border:1px solid #d7b56d18;border-radius:50%;width:270px;height:270px;z-index:-1}.card:before{right:-155px;top:120px;box-shadow:0 0 0 25px #d7b56d08,0 0 0 50px #d7b56d06}.card:after{left:-210px;bottom:-170px;width:320px;height:320px}
+.card-top{display:flex;justify-content:space-between;align-items:center}.card-brand{font:700 9px Manrope;letter-spacing:1.4px;color:#dce2ec;display:flex;gap:8px;align-items:center}.card-brand i{font-style:normal;width:23px;height:23px;border:1px solid #d7b56d99;border-radius:7px;display:grid;place-items:center;color:var(--gold2)}.chip{font:700 8px Manrope;letter-spacing:1.3px;color:var(--gold);border:1px solid #d7b56d55;padding:6px 9px;border-radius:30px}
+.profile{text-align:center;margin:34px 0 26px}.avatar{height:94px;width:94px;border-radius:28px;margin:0 auto 16px;display:grid;place-items:center;background:linear-gradient(145deg,#f0dcae,#a77d3c);color:#182033;font-size:30px;font-weight:700;box-shadow:0 12px 35px #d7b56d30;border:3px solid #ffffff20}.name{font-size:25px;font-weight:700}.role{color:var(--gold2);font-size:12px;margin-top:5px}.rule{height:2px;width:42px;background:var(--gold);margin:17px auto 13px}.bio{font-size:11px;line-height:1.9;color:#b4c0d0;max-width:260px;margin:auto}
+.actions{display:grid;gap:9px;margin-top:auto}.action{height:43px;border:1px solid #ffffff20;background:#ffffff08;border-radius:11px;color:#e7edf5;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:10px;font-size:11px;transition:.2s}.action:hover{transform:translateY(-2px);background:#ffffff12}.action.primary{background:linear-gradient(110deg,#caa45e,#f0dcae);border-color:#e8cc8e;color:#172033;font-weight:700}.action .ico{font-size:15px}
+.card-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:19px;padding-top:14px;border-top:1px solid #d7b56d2b;color:#8593a8;font:700 7px Manrope;letter-spacing:1.4px}.card-bottom b{color:var(--gold);font-size:15px}
+.below{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}.below button{border:1px solid var(--line);background:#111b2b;color:var(--gold2);border-radius:11px;padding:12px 9px;font:600 11px "IBM Plex Sans Arabic";cursor:pointer}.below button:hover{background:#1a2940}
+.note{font-size:9px;color:#76849a;line-height:1.8;text-align:center;margin:12px 4px 0}
+footer{border-top:1px solid #ffffff10;padding:18px 24px;text-align:center;color:#68768b;font:9px Manrope;letter-spacing:.8px}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:30px;padding:35px 0}.intro{text-align:center}.intro p{margin-inline:auto}.feature-list{max-width:520px;margin-inline:auto}.card-wrap{width:min(100%,390px);margin:auto}}
+@media(max-width:420px){header{height:66px;padding:0 14px}.demo{font-size:9px;padding:7px 9px}.brand strong{font-size:9px}.brand small{font-size:8px}.card{min-height:535px;padding:21px 18px 17px}.feature-list{grid-template-columns:1fr 1fr;gap:8px}.feature{padding:11px 9px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark">B</span><span><strong>BIZMINDMAKERS</strong><small>SMART CARDS</small></span></div>
+  <div class="header-actions"><span class="demo" data-ar="معاينة تصميم" data-en="DESIGN PREVIEW">معاينة تصميم</span><button class="lang" id="lang" type="button">EN</button></div>
+</header>
+<main>
+  <section class="intro">
+    <div class="eyebrow" data-ar="هويتك المهنية — في لمسة واحدة" data-en="YOUR PROFESSIONAL IDENTITY — ONE TAP">هويتك المهنية — في لمسة واحدة</div>
+    <h1 data-ar="كارتك الرقمي،<br>بصورتك الاحترافية." data-en="Your digital card.<br>Your professional presence.">كارتك الرقمي،<br>بصورتك الاحترافية.</h1>
+    <p data-ar="واجهة تعريف رقمية أنيقة تجمع بيانات التواصل وروابطك المهنية في مكان واحد، لتسهيل الوصول إليك ومشاركة هويتك من الهاتف مباشرة." data-en="A polished digital identity that brings your contact details and professional links together, making it effortless to connect and share from any phone.">واجهة تعريف رقمية أنيقة تجمع بيانات التواصل وروابطك المهنية في مكان واحد، لتسهيل الوصول إليك ومشاركة هويتك من الهاتف مباشرة.</p>
+    <div class="feature-list">
+      <div class="feature"><b data-ar="تواصل مباشر" data-en="Direct contact">تواصل مباشر</b><span data-ar="واتساب، اتصال، وبريد" data-en="WhatsApp, call and email">واتساب، اتصال، وبريد</span></div>
+      <div class="feature"><b data-ar="حفظ جهة الاتصال" data-en="Save contact">حفظ جهة الاتصال</b><span data-ar="تنزيل ملف vCard" data-en="Download a vCard">تنزيل ملف vCard</span></div>
+      <div class="feature"><b data-ar="متوافق مع الهاتف" data-en="Mobile-ready">متوافق مع الهاتف</b><span data-ar="تصميم مرن للشاشات" data-en="Responsive on every screen">تصميم مرن للشاشات</span></div>
+      <div class="feature"><b data-ar="جاهز لرمز QR و NFC" data-en="QR & NFC ready">جاهز لرمز QR و NFC</b><span data-ar="بعد اعتماد الرابط العام" data-en="Once a public URL is assigned">بعد اعتماد الرابط العام</span></div>
+    </div>
+  </section>
+  <section class="card-wrap" aria-label="Digital business card preview">
+    <article class="card">
+      <div class="card-top"><div class="card-brand"><i>B</i> BIZMINDMAKERS</div><span class="chip">DIGITAL IDENTITY</span></div>
+      <div class="profile">
+        <div class="avatar">أم</div>
+        <div class="name" data-ar="أحمد محمد" data-en="Ahmed Mohammed">أحمد محمد</div>
+        <div class="role" data-ar="مستشار أعمال وتطوير" data-en="Business Development Consultant">مستشار أعمال وتطوير</div>
+        <div class="rule"></div>
+        <p class="bio" data-ar="أبني علاقات مهنية ذات قيمة، وأساعد على تحويل الأفكار إلى فرص نمو." data-en="Building meaningful professional connections and turning ideas into growth opportunities.">أبني علاقات مهنية ذات قيمة، وأساعد على تحويل الأفكار إلى فرص نمو.</p>
+      </div>
+      <div class="actions">
+        <a class="action primary" href="https://wa.me/966500000000" target="_blank" rel="noopener"><span class="ico">◉</span><span data-ar="تواصل عبر واتساب" data-en="Chat on WhatsApp">تواصل عبر واتساب</span></a>
+        <a class="action" href="tel:+966500000000"><span class="ico">⌕</span><span data-ar="اتصال مباشر" data-en="Call directly">اتصال مباشر</span></a>
+        <a class="action" href="mailto:hello@example.com"><span class="ico">✉</span><span data-ar="إرسال بريد إلكتروني" data-en="Send an email">إرسال بريد إلكتروني</span></a>
+      </div>
+      <div class="card-bottom"><span>SMART IDENTITY. REAL CONNECTIONS.</span><b>✳</b></div>
+    </article>
+    <div class="below"><button id="save" type="button" data-ar="↓ حفظ جهة الاتصال" data-en="↓ Save contact">↓ حفظ جهة الاتصال</button><button id="share" type="button" data-ar="↗ مشاركة الكارت" data-en="↗ Share card">↗ مشاركة الكارت</button></div>
+    <p class="note" data-ar="هذه بيانات تجريبية للعرض فقط. لم يتم ربط الكارت بحساب أو قاعدة بيانات، ورمز QR والرابط العام سيضافان بعد تجهيز النشر." data-en="Demo details only. No account or database is connected. A real QR code and public card URL will be added after deployment is configured.">هذه بيانات تجريبية للعرض فقط. لم يتم ربط الكارت بحساب أو قاعدة بيانات، ورمز QR والرابط العام سيضافان بعد تجهيز النشر.</p>
+  </section>
+</main>
+<footer>© 2026 BIZMINDMAKERS SMART CARDS · DESIGN PREVIEW</footer>
+<script>
+const langButton=document.getElementById("lang");
+let language="ar";
+langButton.addEventListener("click",()=>{
+  language=language==="ar"?"en":"ar";
+  document.documentElement.lang=language;
+  document.documentElement.dir=language==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-ar][data-en]").forEach(el=>{
+    const value=el.dataset[language];
+    if(el.tagName==="H1") el.innerHTML=value; else el.textContent=value;
+  });
+  langButton.textContent=language==="ar"?"EN":"عربي";
+});
+document.getElementById("save").addEventListener("click",()=>{
+ const vcard=["BEGIN:VCARD","VERSION:3.0","FN:Ahmed Mohammed","TITLE:Business Development Consultant","TEL;TYPE=CELL:+966500000000","EMAIL:hello@example.com","END:VCARD"].join("\r\n");
+ const blob=new Blob([vcard],{type:"text/vcard;charset=utf-8"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="bizmindmakers-demo-contact.vcf";a.click();URL.revokeObjectURL(url);
+});
+document.getElementById("share").addEventListener("click",async()=>{
+ const payload={title:"BIZMINDMAKERS SMART CARD",text:"Digital card preview",url:location.href};
+ if(navigator.share){try{await navigator.share(payload)}catch(e){if(e.name!=="AbortError")alert("تعذرت المشاركة من هذا المتصفح")}}
+ else if(navigator.clipboard){try{await navigator.clipboard.writeText(location.href);alert("تم نسخ رابط الصفحة")}catch{alert("انسخ رابط الصفحة من شريط العنوان")}}
+ else alert("انسخ رابط الصفحة من شريط العنوان");
+});
+</script>
+</body>
+</html>

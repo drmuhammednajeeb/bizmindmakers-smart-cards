@@ -1,0 +1,29 @@
+{% load static %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d19">
+<meta name="description" content="أنشئ بطاقة أعمال رقمية ذكية تجمع بياناتك وروابطك ورمز QR في رابط واحد جاهز للمشاركة وNFC.">
+<title>BIZMINDMAKERS SMART CARDS | بطاقتك الذكية</title>
+<link rel="stylesheet" href="{% static 'cards/app.css' %}">
+<link rel="stylesheet" href="{% static 'cards/home.css' %}">
+<script defer src="{% static 'cards/home.js' %}"></script>
+</head>
+<body class="home-page">
+<header class="home-header"><a class="brand" href="/"><span>BIZMIND</span>MAKERS <small>SMART CARDS</small></a><nav><a href="#features">المميزات</a><a href="#how">كيف تعمل</a><a href="#account">الدخول</a></nav></header>
+<main class="home-main">
+<section class="hero">
+<div class="hero-copy"><p class="eyebrow">YOUR IDENTITY. ONE SMART LINK.</p><h1>كل هويتك المهنية،<br><em>في بطاقة ذكية واحدة.</em></h1><p class="hero-lead">أنشئ بطاقة أعمال رقمية أنيقة، شاركها برابط واحد أو QR، واجعل بيانات التواصل أقرب إلى عملائك — جاهزة أيضاً للربط ببطاقات NFC.</p><div class="hero-actions"><a class="gold-button" href="#account">ابدأ بطاقتك الذكية <span>←</span></a><a class="text-button" href="#features">اكتشف المميزات</a></div><div class="hero-proof"><span>●</span> منصة واحدة · مساحات عمل مستقلة · تحكم ببياناتك</div></div>
+<div class="hero-visual" aria-label="معاينة توضيحية لبطاقة رقمية"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="digital-card"><div class="card-top"><b>B<span>M</span></b><small>SMART PROFILE</small></div><div class="card-avatar">BM</div><p class="card-name">Your Name</p><p class="card-role">Your professional title</p><div class="card-rule"></div><div class="card-contact"><span>✉</span><span>↗</span><span>⌖</span><span>◉</span></div><div class="card-bottom">BIZMINDMAKERS <span>01 / DIGITAL</span></div></div><div class="floating-chip chip-qr">▦ <small>QR READY</small></div><div class="floating-chip chip-nfc">))) <small>NFC LINK</small></div></div>
+</section>
+<section id="features" class="feature-section"><div class="section-heading"><p class="eyebrow">ONE CARD. MORE CONNECTIONS.</p><h2>أدواتك المهنية في مكان واحد</h2></div><div class="feature-grid"><article><b>01</b><h3>ملف رقمي احترافي</h3><p>اسمك ومسمّاك وشركتك وبيانات التواصل في صفحة واحدة متوافقة مع الجوال.</p></article><article><b>02</b><h3>QR Code قابل للمشاركة</h3><p>رمز QR يفتح ملفك الرقمي مباشرة، ويمكن تحديث بيانات البطاقة دون تغيير الرمز.</p></article><article><b>03</b><h3>جاهزة لـ NFC</h3><p>اكتب رابط بطاقتك على شريحة NFC وشارك هويتك بلمسة واحدة.</p></article><article><b>04</b><h3>حفظ جهة الاتصال</h3><p>ملف vCard قابل للتنزيل لإضافة بياناتك إلى جهات الاتصال بسهولة.</p></article><article><b>05</b><h3>روابط التواصل</h3><p>اجمع WhatsApp والهاتف والبريد والموقع وحساباتك الاجتماعية.</p></article><article><b>06</b><h3>مساحة عمل مستقلة</h3><p>إدارة بطاقاتك وروابطك من حسابك مع عزل بيانات كل مساحة عمل.</p></article></div></section>
+<section id="how" class="how-section"><div><p class="eyebrow">SIMPLE BY DESIGN</p><h2>من حسابك إلى المشاركة<br>في خطوات واضحة</h2></div><ol><li><b>أنشئ حسابك</b><span>سجّل بياناتك وأنشئ مساحة عملك.</span></li><li><b>صمّم ملفك</b><span>أضف بياناتك وروابط التواصل وحدد حالة النشر.</span></li><li><b>شارك بطاقتك</b><span>استخدم الرابط أو QR أو حمّل vCard، واربط الرابط بوسم NFC.</span></li></ol></section>
+<section id="account" class="account-section"><div class="account-intro"><p class="eyebrow">YOUR SMART PROFILE STARTS HERE</p><h2>ابدأ ببناء حضورك الرقمي.</h2><p>أنشئ حساباً جديداً أو سجّل الدخول للعودة إلى مساحة عملك.</p><div class="account-note">لا نطلب بيانات بطاقتك البنكية لإنشاء حساب تجريبي على هذه المنصة.</div></div><div class="account-panel"><div class="account-tabs"><button type="button" class="active" data-mode="register">إنشاء حساب</button><button type="button" data-mode="login">تسجيل الدخول</button></div><form id="homeForm">
+<label id="fullNameField">الاسم الكامل<input name="full_name" autocomplete="name" maxlength="150" required placeholder="اسمك الكامل"></label>
+<label>البريد الإلكتروني<input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+<label>كلمة المرور<input name="password" type="password" autocomplete="new-password" minlength="12" required placeholder="12 حرفاً على الأقل"></label>
+<label id="workspaceNameField">اسم مساحة العمل<input name="workspace_name" maxlength="160" required placeholder="مثال: My Business"></label>
+<button class="gold-button submit-button" id="homeSubmit" type="submit">إنشاء حساب ومساحة عمل <span>←</span></button><p id="homeMessage" role="status" aria-live="polite"></p></form><p class="privacy-note">بإنشاء الحساب، ستُنشأ مساحة عمل خاصة بك. احتفظ ببيانات الدخول في مكان آمن.</p></div></section>
+</main>
+<footer class="home-footer"><a class="brand" href="/"><span>BIZMIND</span>MAKERS <small>SMART CARDS</small></a><p>هويتك المهنية، بطريقة أذكى.</p><small>© BIZMINDMAKERS SMART CARDS</small></footer>
+</body></html>

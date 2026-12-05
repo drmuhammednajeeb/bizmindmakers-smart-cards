@@ -1,0 +1,41 @@
+name: Deploy visual card preview
+
+on:
+  push:
+    branches:
+      - preview/visual-card-v1
+    paths:
+      - "card-preview/**"
+      - ".github/workflows/deploy-card-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload visual preview
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: card-preview
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

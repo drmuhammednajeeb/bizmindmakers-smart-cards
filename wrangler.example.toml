@@ -1,0 +1,11 @@
+# Copy this file to wrangler.toml after creating the D1 database.
+# Replace the database_id with the real ID returned by Cloudflare.
+name = "bizmindmakers-smart-cards"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-05"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bizmindmakers-smart-cards"
+database_id = "REPLACE_WITH_REAL_D1_DATABASE_ID"
+migrations_dir = "migrations"
