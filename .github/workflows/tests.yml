@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/interactive-card-prototype
+      - feature/platform-foundation-v1
   pull_request:
     branches:
       - main
