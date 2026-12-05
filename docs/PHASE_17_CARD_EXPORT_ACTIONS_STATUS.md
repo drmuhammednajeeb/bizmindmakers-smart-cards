@@ -1,7 +1,7 @@
 # Phase 17 — Customer QR, vCard, and NFC Actions
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Implementation and tests committed; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47491802290.
 
 ## Changes
 - Card management API now returns the canonical `public_url` built from `CARD_PUBLIC_BASE_URL`.
@@ -13,4 +13,4 @@
 - These export actions are shown only for published cards; draft and paused cards remain unavailable publicly.
 
 ## Verification
-Tests assert canonical public URL generation and dashboard rendering of the NFC, QR, and vCard actions. CI result is pending.
+GitHub Actions run **47491802290** passed on commit `4248d8e67ae44789cecb65f7f0763590b1d493c4` using PostgreSQL 16. All **91 tests** passed (`Ran 91 tests`, `OK`). Tests verify canonical URL generation, trailing-slash normalization, and dashboard rendering of the NFC, QR, and vCard actions.
