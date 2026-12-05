@@ -3,7 +3,6 @@ import re
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.cache import caches
 from django.test import TestCase, override_settings
 
 
@@ -150,32 +149,3 @@ class SensitiveResponseCacheControlTests(TestCase):
         self.client.force_login(user)
         self.assert_not_cached(self.client.get("/platform/"))
         self.assert_not_cached(self.client.get("/admin/"))
-
-
-
-class SharedDatabaseCacheTests(TestCase):
-    def test_cache_backend_selection_matches_database_configuration(self):
-        expected = (
-            "django.core.cache.backends.db.DatabaseCache"
-            if settings.DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql"
-            else "django.core.cache.backends.locmem.LocMemCache"
-        )
-        self.assertEqual(settings.CACHES["default"]["BACKEND"], expected)
-
-    def test_two_database_cache_instances_share_values(self):
-        database_cache = {
-            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
-            "LOCATION": "django_cache",
-        }
-        with override_settings(CACHES={
-            "default": database_cache,
-            "secondary": database_cache,
-        }):
-            primary = caches["default"]
-            secondary = caches["secondary"]
-            primary.set("shared-cache-test-key", "visible-to-other-worker", timeout=60)
-            self.assertEqual(
-                secondary.get("shared-cache-test-key"),
-                "visible-to-other-worker",
-            )
-            primary.delete("shared-cache-test-key")
