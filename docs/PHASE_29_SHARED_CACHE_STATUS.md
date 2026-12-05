@@ -1,7 +1,7 @@
 # Phase 29 — Shared Database Cache for Rate Limits
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Database cache model, migration, configuration, and tests committed; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47513119079 on PostgreSQL 16; CodeQL run 47513119021 also passed.
 
 ## Changes
 - Production configuration uses Django's built-in `DatabaseCache` whenever `DATABASE_URL` is configured.
@@ -14,4 +14,4 @@
 Database-backed throttling is suitable for the expected low-volume MVP, but it adds database reads/writes. A high-traffic release may need a dedicated shared cache such as Redis. This does not provide a WAF or replace edge-level abuse controls.
 
 ## Verification
-PostgreSQL migration, system checks, full tests, and coverage results are pending.
+The migration and Django system checks passed. All **134 tests passed** (`Ran 134 tests`, `OK`), including two independent cache instances reading the same stored value. Application-code coverage is **95%** (1,280 statements; 58 missed), above the enforced 90% minimum. Dependency audit and CodeQL both passed.
