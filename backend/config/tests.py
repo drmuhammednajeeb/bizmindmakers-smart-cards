@@ -51,9 +51,12 @@ class ContentSecurityPolicyNonceTests(TestCase):
         policy = response["Content-Security-Policy"]
         nonce_sources = re.findall(r"'nonce-([^']+)'", policy)
         self.assertEqual(len(nonce_sources), 1)
+        self.assertRegex(nonce_sources[0], r"^[A-Za-z0-9+/]+={0,2}$")
         script_tags = re.findall(r"<script\b[^>]*>", response.content.decode("utf-8"))
         self.assertTrue(script_tags)
         for tag in script_tags:
+            if re.search(r"\bsrc=", tag, re.IGNORECASE):
+                continue
             match = re.search(r'nonce="([^"]+)"', tag)
             self.assertIsNotNone(match, tag)
             self.assertEqual(match.group(1), nonce_sources[0])
@@ -92,4 +95,16 @@ class ContentSecurityPolicyNonceTests(TestCase):
         )
         self.client.force_login(user)
         response = self.client.get("/platform/")
+        self.assert_inline_scripts_have_valid_nonce(response)
+
+
+    def test_django_admin_page_does_not_require_unsafe_inline_scripts(self):
+        from django.contrib.auth import get_user_model
+
+        user = get_user_model().objects.create_superuser(
+            email="nonce-admin-panel@example.com",
+            password="Strong-pass-123",
+        )
+        self.client.force_login(user)
+        response = self.client.get("/admin/")
         self.assert_inline_scripts_have_valid_nonce(response)
