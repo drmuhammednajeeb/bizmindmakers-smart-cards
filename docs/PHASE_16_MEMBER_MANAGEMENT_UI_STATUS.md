@@ -1,7 +1,7 @@
 # Phase 16 — Customer Dashboard Member Management
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Dashboard integration and tests committed; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47491426104.
 
 ## Changes
 - Added an active-member directory to the customer dashboard for Owners and Admins.
@@ -13,4 +13,4 @@
 - Added dashboard rendering assertions for the member-management panel.
 
 ## Verification
-The API already has role-hierarchy, cross-tenant, self-protection, and last-owner tests. Dashboard integration is checked by the backend test suite; CI result is pending.
+GitHub Actions run **47491426104** passed on commit `fa47c0f920d51f2ae7be75f6daaba3dc4066503c` using PostgreSQL 16. All **91 tests** passed (`Ran 91 tests`, `OK`). Existing API tests cover role hierarchy, cross-tenant isolation, self-protection, and last-owner protection; dashboard rendering assertions confirm the new member-management panel.
