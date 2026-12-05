@@ -279,6 +279,7 @@ class OrganizationInvitationListCreateView(APIView):
 
 
 class OrganizationInvitationDetailView(APIView):
+    throttle_scope = "invitation"
     permission_classes = [permissions.IsAuthenticated]
 
     @transaction.atomic
@@ -306,6 +307,7 @@ class OrganizationInvitationDetailView(APIView):
 
 
 class AcceptOrganizationInvitationView(APIView):
+    throttle_scope = "invitation"
     permission_classes = [permissions.IsAuthenticated]
 
     @transaction.atomic
