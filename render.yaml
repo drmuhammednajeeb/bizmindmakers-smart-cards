@@ -26,10 +26,6 @@ services:
         fromDatabase:
           name: bizmindmakers-cards-preview-db
           property: connectionString
-  - type: pserv
-    name: placeholder
-    plan: starter
-    env: python
 databases:
   - name: bizmindmakers-cards-preview-db
     databaseName: bizmindmakers_cards_preview
