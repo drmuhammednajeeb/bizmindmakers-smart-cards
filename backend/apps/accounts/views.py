@@ -200,7 +200,8 @@ class LoginView(APIView):
         if user is None:
             return Response({"detail": "Email or password is incorrect."}, status=400)
         if user.email_verified_at is None:
-            return Response({"detail": "Verify your email before signing in."}, status=403)
+            # Keep the response indistinguishable from invalid credentials to avoid account enumeration.
+            return Response({"detail": "Email or password is incorrect."}, status=400)
         login(request, user)
         return Response({
             "id": user.pk,

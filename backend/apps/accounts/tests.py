@@ -169,16 +169,25 @@ class AccountAuthenticationTests(TestCase):
         )
         self.assertEqual(response.status_code, 400)
 
-    def test_unverified_user_cannot_login(self):
+    def test_unverified_user_cannot_login_without_disclosing_account_state(self):
         User.objects.create_user(email="pending@example.com", password=STRONG_PASSWORD)
         headers = self._csrf_headers(self.client)
-        response = self.client.post(
+        unverified = self.client.post(
             "/api/v1/auth/login/",
             {"email": "pending@example.com", "password": STRONG_PASSWORD},
             format="json",
             **headers,
         )
-        self.assertEqual(response.status_code, 403)
+        unknown = self.client.post(
+            "/api/v1/auth/login/",
+            {"email": "unknown@example.com", "password": STRONG_PASSWORD},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(unverified.status_code, 400)
+        self.assertEqual(unknown.status_code, 400)
+        self.assertEqual(unverified.data["detail"], "Email or password is incorrect.")
+        self.assertEqual(unverified.data["detail"], unknown.data["detail"])
 
     def test_verified_user_can_login_and_read_current_profile(self):
         user = User.objects.create_user(
