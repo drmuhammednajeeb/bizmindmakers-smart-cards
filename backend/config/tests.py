@@ -1,4 +1,5 @@
 import os
+import re
 
 from django.conf import settings
 from django.test import TestCase, override_settings
@@ -41,3 +42,53 @@ class DatabaseConnectionLifetimeTests(TestCase):
             settings.DATABASES["default"]["CONN_MAX_AGE"],
             int(os.environ.get("DJANGO_DB_CONN_MAX_AGE", "0")),
         )
+
+
+
+class ContentSecurityPolicyNonceTests(TestCase):
+    def assert_inline_scripts_have_valid_nonce(self, response):
+        self.assertEqual(response.status_code, 200)
+        policy = response["Content-Security-Policy"]
+        nonce_sources = re.findall(r"'nonce-([^']+)'", policy)
+        self.assertEqual(len(nonce_sources), 1)
+        script_tags = re.findall(r"<script\\b[^>]*>", response.content.decode("utf-8"))
+        self.assertTrue(script_tags)
+        for tag in script_tags:
+            match = re.search(r'nonce="([^"]+)"', tag)
+            self.assertIsNotNone(match, tag)
+            self.assertEqual(match.group(1), nonce_sources[0])
+        script_policy = policy.split("script-src", 1)[1].split(";", 1)[0]
+        self.assertNotIn("unsafe-inline", script_policy)
+        return nonce_sources[0]
+
+    def test_customer_dashboard_script_uses_per_response_nonce(self):
+        first = self.client.get("/dashboard/")
+        second = self.client.get("/dashboard/")
+        first_nonce = self.assert_inline_scripts_have_valid_nonce(first)
+        second_nonce = self.assert_inline_scripts_have_valid_nonce(second)
+        self.assertNotEqual(first_nonce, second_nonce)
+
+    def test_public_card_script_uses_nonce(self):
+        from apps.cards.models import Card
+        from apps.organizations.models import Organization
+
+        organization = Organization.objects.create(name="Nonce Clinic", slug="nonce-clinic")
+        Card.objects.create(
+            organization=organization,
+            display_name="Nonce Doctor",
+            slug="nonce-doctor",
+            status="PUBLISHED",
+        )
+        response = self.client.get("/c/nonce-doctor/")
+        self.assert_inline_scripts_have_valid_nonce(response)
+
+    def test_platform_dashboard_script_uses_nonce(self):
+        from django.contrib.auth import get_user_model
+
+        user = get_user_model().objects.create_superuser(
+            email="nonce-admin@example.com",
+            password="Strong-pass-123",
+        )
+        self.client.force_login(user)
+        response = self.client.get("/platform/")
+        self.assert_inline_scripts_have_valid_nonce(response)

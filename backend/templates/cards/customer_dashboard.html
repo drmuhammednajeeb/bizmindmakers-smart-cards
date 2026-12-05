@@ -26,7 +26,7 @@
 <div id="extraPanel" class="panel hidden"><div class="row"><h2 id="extraTitle">إدارة البطاقة</h2><button id="closeExtra" class="secondary">إغلاق</button></div><form id="linkForm" class="hidden"><input type="hidden" name="card_id"><div class="grid"><div class="field"><label>المنصة</label><select name="kind"><option>LINKEDIN</option><option>INSTAGRAM</option><option>WHATSAPP</option><option>FACEBOOK</option><option>YOUTUBE</option><option>TIKTOK</option><option>TELEGRAM</option><option>X</option><option>WEBSITE</option><option>OTHER</option></select></div><div class="field"><label>الاسم</label><input name="label" required></div></div><div class="field"><label>الرابط</label><input name="url" type="url" required></div><button>إضافة الرابط</button></form>
 <form id="themeForm" class="hidden"><input type="hidden" name="card_id"><div class="grid"><div class="field"><label>النمط</label><select name="preset"><option value="MIDNIGHT_GOLD">Midnight Gold</option><option value="ROYAL_NAVY">Royal Navy</option><option value="PURE_BLACK">Pure Black</option></select></div><div class="field"><label>اللون الأساسي</label><input name="primary_color" type="color" value="#0B1F3A"></div><div class="field"><label>اللون المميز</label><input name="accent_color" type="color" value="#D4AF37"></div></div><button>حفظ المظهر</button></form></div>
 </section></main>
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (()=>{
 const $=id=>document.getElementById(id),S={orgs:[],org:null,cards:[],edit:null,user:null,lang:'ar'};
 const csrf=()=>decodeURIComponent((document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)||[])[1]||'');

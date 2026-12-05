@@ -4,7 +4,7 @@
 </style></head><body><main class="wrap"><header class="head"><div><div class="brand">BIZMINDMAKERS · CONTROL CENTER</div><p class="muted">لوحة الإدارة المركزية — الوصول للمشرفين المصرّح لهم فقط</p></div><a href="/admin/" class="tab">Django Admin</a></header>
 <section class="stats" id="stats"><div class="stat">الحسابات<strong>—</strong></div><div class="stat">المؤسسات<strong>—</strong></div><div class="stat">البطاقات<strong>—</strong></div></section>
 <section class="panel"><nav class="tabs"><button class="tab active" data-tab="organizations">المؤسسات</button><button class="tab" data-tab="users">الحسابات</button><button class="tab" data-tab="cards">البطاقات</button><button class="tab" data-tab="audit">سجل التدقيق</button><button class="tab" id="refresh">تحديث البيانات</button></nav><div class="tablewrap" id="table"></div><p class="muted">تعطيل المؤسسة يخفي بطاقاتها العامة. إجراءات هذه اللوحة لا تحذف السجلات.</p></section>
-</main><script>
+</main><script nonce="{{ request.csp_nonce }}">
 (()=>{
 const $=id=>document.getElementById(id);let tab='organizations',cache={};
 const csrf=()=>decodeURIComponent((document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)||[])[1]||'');

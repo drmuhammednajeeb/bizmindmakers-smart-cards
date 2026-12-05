@@ -158,5 +158,5 @@ CONTENT_SECURITY_POLICY = os.environ.get(
     "DJANGO_CSP_POLICY",
     "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
     "form-action 'self'; img-src 'self' https: data:; font-src 'self' data:; "
-    "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'",
+    "style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-{nonce}'; connect-src 'self'",
 )
