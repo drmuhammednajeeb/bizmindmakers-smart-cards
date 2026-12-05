@@ -1,7 +1,17 @@
-from django.test import SimpleTestCase
+from django.conf import settings
+from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
 
+TEST_STORAGES = {
+    **settings.STORAGES,
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
+
+@override_settings(STORAGES=TEST_STORAGES)
 class CardPageTests(SimpleTestCase):
     def test_workspace_page_renders_for_tenant_slug(self):
         response = self.client.get(reverse("workspace-page", kwargs={"tenant_slug": "demo-team"}))
