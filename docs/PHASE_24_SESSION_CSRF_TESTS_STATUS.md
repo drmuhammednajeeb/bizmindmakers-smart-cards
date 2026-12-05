@@ -1,4 +1,4 @@
-# Phase 24 — Session CSRF Regression Coverage
+# Phase 24 — Session CSRF Regression Coverage (renumbered)
 
 **Branch:** `rebuild/clean-foundation`  
 **Status:** Three authenticated-session CSRF regression tests added; PostgreSQL CI verification pending.
@@ -11,3 +11,6 @@
 
 ## Verification
 CI result is pending. No application behavior or database schema was changed; this phase strengthens security regression coverage.
+
+
+**Documentation note:** This work is tracked as Phase 25 to keep the API rate-limit implementation as Phase 24. See `docs/PHASE_25_SESSION_CSRF_TESTS_STATUS.md` for the verified result.
