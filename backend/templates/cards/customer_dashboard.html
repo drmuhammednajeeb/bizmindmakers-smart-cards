@@ -55,7 +55,10 @@ $('cancelEdit').onclick=reset;
 $('linkForm').onsubmit=async e=>{e.preventDefault();const d=formData(e.target);try{await api('/api/v1/cards/organizations/'+S.org.id+'/cards/'+d.card_id+'/links/',{method:'POST',body:{kind:d.kind,label:d.label,url:d.url}});$('extraPanel').classList.add('hidden');await loadCards()}catch(x){note('cardNotice',x.message)}};
 $('themeForm').onsubmit=async e=>{e.preventDefault();const d=formData(e.target);try{await api('/api/v1/cards/organizations/'+S.org.id+'/cards/'+d.card_id+'/theme/',{method:'PATCH',body:{preset:d.preset,primary_color:d.primary_color,accent_color:d.accent_color}});$('extraPanel').classList.add('hidden');await loadCards()}catch(x){note('cardNotice',x.message)}};
 $('closeExtra').onclick=()=>$('extraPanel').classList.add('hidden');$('refreshAnalytics').onclick=loadInsights;
-
-api('/api/v1/auth/csrf/').finally(session);
+$('resendForm').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/v1/auth/verification/resend/',{method:'POST',body:formData(e.target)});note('authNotice',r.detail)}catch(x){note('authNotice',x.message)}};
+$('resetRequestForm').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/v1/auth/password-reset/',{method:'POST',body:formData(e.target)});note('authNotice',r.detail)}catch(x){note('authNotice',x.message)}};
+$('resetConfirmForm').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/v1/auth/password-reset/confirm/',{method:'POST',body:formData(e.target)});note('authNotice',r.detail);$('flowPanel').classList.add('hidden')}catch(x){note('authNotice',x.message)}};
+async function handleAuthFlow(){const params=new URLSearchParams(window.location.search),flow=params.get('flow');if(flow==='verify-email'&&params.get('token')){try{const r=await api('/api/v1/auth/verify-email/',{method:'POST',body:{token:params.get('token')}});note('authNotice',r.detail)}catch(x){note('authNotice',x.message)}}else if(flow==='reset-password'&&params.get('uid')&&params.get('token')){$('flowPanel').classList.remove('hidden');$('resetConfirmForm').classList.remove('hidden');$('flowTitle').textContent='تعيين كلمة مرور جديدة';$('resetConfirmForm').elements.uid.value=params.get('uid');$('resetConfirmForm').elements.token.value=params.get('token')}}
+api('/api/v1/auth/csrf/').finally(async()=>{await handleAuthFlow();await session()});
 })();
 </script></body></html>
