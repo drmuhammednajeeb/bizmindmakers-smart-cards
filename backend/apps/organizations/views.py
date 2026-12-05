@@ -61,6 +61,7 @@ class OrganizationMembersView(APIView):
         get_active_membership_or_404(
             user=request.user,
             organization_id=organization_id,
+            roles=[Membership.Role.OWNER, Membership.Role.ADMIN],
         )
         members = Membership.objects.filter(
             organization_id=organization_id,
