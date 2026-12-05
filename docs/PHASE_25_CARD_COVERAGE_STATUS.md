@@ -1,7 +1,7 @@
 # Phase 25 — Card API and Export Coverage Improvements
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Targeted tests committed; PostgreSQL CI and updated coverage report pending.
+**Status:** Verified by GitHub Actions run 47511380872 on PostgreSQL 16.
 
 ## Tests added
 - Owner creates a card link; response and audit event are verified.
@@ -15,4 +15,4 @@
 Increase coverage in `apps/cards/views.py` and the public serializer while preserving the 90% application coverage floor. No production behavior or schema is changed in this phase.
 
 ## Verification
-CI result and coverage delta are pending.
+All **119 tests passed** (`Ran 119 tests`, `OK`). Application-code coverage increased from **92% to 94%** (1,260 statements; 71 missed), exceeding the enforced 90% minimum. CodeQL also passed on the same commit.
