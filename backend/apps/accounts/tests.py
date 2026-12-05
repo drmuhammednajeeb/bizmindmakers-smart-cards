@@ -252,6 +252,10 @@ class AccountAuthenticationTests(TestCase):
         user.refresh_from_db()
         self.assertTrue(user.check_password(new_password))
         self.assertFalse(user.check_password(STRONG_PASSWORD))
+        from apps.platform.models import AuditLog
+        self.assertTrue(AuditLog.objects.filter(
+            actor=user, action="user.password_reset", target_id=str(user.pk)
+        ).exists())
 
     def test_authenticated_user_can_update_display_name(self):
         user = User.objects.create_user(
@@ -300,6 +304,10 @@ class AccountAuthenticationTests(TestCase):
         user.refresh_from_db()
         self.assertTrue(user.check_password(new_password))
         self.assertEqual(self.csrf_client.get("/api/v1/auth/me/").status_code, 200)
+        from apps.platform.models import AuditLog
+        self.assertTrue(AuditLog.objects.filter(
+            actor=user, action="user.password_changed", target_id=str(user.pk)
+        ).exists())
 
     def test_password_change_rejects_incorrect_current_password(self):
         user = User.objects.create_user(

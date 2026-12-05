@@ -305,6 +305,12 @@ class PasswordResetConfirmView(APIView):
 
         user.set_password(serializer.validated_data["new_password"])
         user.save(update_fields=["password"])
+        record_audit(
+            actor=user,
+            action="user.password_reset",
+            target_type="user",
+            target_id=str(user.pk),
+        )
         return Response({"detail": "Password updated. You can now sign in."})
 
 
@@ -324,4 +330,10 @@ class PasswordChangeView(APIView):
         request.user.set_password(serializer.validated_data["new_password"])
         request.user.save(update_fields=["password"])
         update_session_auth_hash(request, request.user)
+        record_audit(
+            actor=request.user,
+            action="user.password_changed",
+            target_type="user",
+            target_id=str(request.user.pk),
+        )
         return Response({"detail": "Password changed successfully."})
