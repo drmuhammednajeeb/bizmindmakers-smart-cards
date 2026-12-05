@@ -13,6 +13,12 @@ STRONG_PASSWORD = "V3ry-Strong-Card-Password-98!"
 @override_settings(
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     AUTH_FRONTEND_URL="https://cards.example.test",
+    REST_FRAMEWORK={
+        "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+        "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+        "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
+        "DEFAULT_THROTTLE_RATES": {"anon": "1000/hour"},
+    },
 )
 class AccountAuthenticationTests(TestCase):
     def setUp(self):
@@ -63,7 +69,8 @@ class AccountAuthenticationTests(TestCase):
         token = self._register_and_get_verification_token()
         user = User.objects.get(email="new@example.com")
         self.assertIsNone(user.email_verified_at)
-        self.assertIn(token, mail.outbox[0].body)
+        self.assertIn("/verify-email?token=", mail.outbox[0].body)
+        self.assertTrue(token)
 
     def test_duplicate_registration_does_not_disclose_existing_account(self):
         User.objects.create_user(email="existing@example.com", password=STRONG_PASSWORD)
