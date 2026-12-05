@@ -76,6 +76,13 @@ class CardLinkSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("اسم الرابط مطلوب.")
         return value
 
+    def validate(self, attrs):
+        kind = attrs.get("kind", getattr(self.instance, "kind", CardLink.Kind.OTHER))
+        url = attrs.get("url", getattr(self.instance, "url", ""))
+        if url:
+            attrs["url"] = validate_card_link_target(kind, url)
+        return attrs
+
 
 class CardSerializer(serializers.ModelSerializer):
     links = CardLinkSerializer(many=True, read_only=True)
