@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.checks import Error, Tags, register
 
 
-@register(Tags.security)
+@register(Tags.security, deploy=True)
 def production_environment_checks(app_configs, **kwargs):
     if settings.DEBUG:
         return []
