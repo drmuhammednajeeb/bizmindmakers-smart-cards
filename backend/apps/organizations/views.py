@@ -120,6 +120,14 @@ class OrganizationMemberDetailView(APIView):
             roles=[Membership.Role.OWNER, Membership.Role.ADMIN],
         )
 
+    def _lock_active_organization(self, organization_id):
+        # Serialize owner-role changes per organization before locking memberships.
+        return get_object_or_404(
+            Organization.objects.select_for_update(),
+            id=organization_id,
+            is_active=True,
+        )
+
     def _get_target(self, organization_id, membership_id, *, lock=False):
         queryset = Membership.objects.filter(
             organization_id=organization_id,
@@ -132,6 +140,7 @@ class OrganizationMemberDetailView(APIView):
 
     @transaction.atomic
     def patch(self, request, organization_id, membership_id):
+        self._lock_active_organization(organization_id)
         actor = self._get_actor_membership(request, organization_id)
         target = self._get_target(organization_id, membership_id, lock=True)
 
@@ -149,7 +158,7 @@ class OrganizationMemberDetailView(APIView):
             raise PermissionDenied("Admins may manage editor and viewer memberships only.")
 
         if target.role == Membership.Role.OWNER and new_role != Membership.Role.OWNER:
-            owner_count = Membership.objects.select_for_update().filter(
+            owner_count = Membership.objects.filter(
                 organization_id=organization_id,
                 role=Membership.Role.OWNER,
                 is_active=True,
@@ -167,6 +176,7 @@ class OrganizationMemberDetailView(APIView):
 
     @transaction.atomic
     def delete(self, request, organization_id, membership_id):
+        self._lock_active_organization(organization_id)
         actor = self._get_actor_membership(request, organization_id)
         target = self._get_target(organization_id, membership_id, lock=True)
 
