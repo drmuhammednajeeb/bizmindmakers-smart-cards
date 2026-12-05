@@ -1,0 +1,222 @@
+from urllib.parse import parse_qs, urlparse
+
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+User = get_user_model()
+STRONG_PASSWORD = "V3ry-Strong-Card-Password-98!"
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    AUTH_FRONTEND_URL="https://cards.example.test",
+)
+class AccountAuthenticationTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.csrf_client = APIClient(enforce_csrf_checks=True)
+
+    def _csrf_headers(self, client):
+        response = client.get("/api/v1/auth/csrf/")
+        self.assertEqual(response.status_code, 200)
+        token = client.cookies["csrftoken"].value
+        return {"HTTP_X_CSRFTOKEN": token}
+
+    def _register_and_get_verification_token(self, email="new@example.com"):
+        headers = self._csrf_headers(self.client)
+        response = self.client.post(
+            "/api/v1/auth/register/",
+            {
+                "email": email,
+                "display_name": "New Customer",
+                "password": STRONG_PASSWORD,
+            },
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(len(mail.outbox), 1)
+        link = next(
+            part for part in mail.outbox[0].body.split()
+            if part.startswith("https://cards.example.test/verify-email?")
+        )
+        return parse_qs(urlparse(link).query)["token"][0]
+
+    def test_csrf_endpoint_sets_cookie(self):
+        response = self.client.get("/api/v1/auth/csrf/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("csrftoken", self.client.cookies)
+
+    def test_registration_requires_csrf_token(self):
+        response = self.csrf_client.post(
+            "/api/v1/auth/register/",
+            {"email": "csrf@example.com", "display_name": "CSRF", "password": STRONG_PASSWORD},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(User.objects.filter(email="csrf@example.com").exists())
+
+    def test_registration_creates_unverified_user_and_sends_verification_email(self):
+        token = self._register_and_get_verification_token()
+        user = User.objects.get(email="new@example.com")
+        self.assertIsNone(user.email_verified_at)
+        self.assertIn(token, mail.outbox[0].body)
+
+    def test_duplicate_registration_does_not_disclose_existing_account(self):
+        User.objects.create_user(email="existing@example.com", password=STRONG_PASSWORD)
+        headers = self._csrf_headers(self.client)
+        response = self.client.post(
+            "/api/v1/auth/register/",
+            {"email": "existing@example.com", "display_name": "Existing", "password": STRONG_PASSWORD},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_email_verification_enables_login(self):
+        token = self._register_and_get_verification_token()
+        headers = self._csrf_headers(self.client)
+        response = self.client.post(
+            "/api/v1/auth/verify-email/",
+            {"token": token},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        user = User.objects.get(email="new@example.com")
+        self.assertIsNotNone(user.email_verified_at)
+
+    def test_invalid_verification_token_is_rejected(self):
+        headers = self._csrf_headers(self.client)
+        response = self.client.post(
+            "/api/v1/auth/verify-email/",
+            {"token": "not-a-valid-token"},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_unverified_user_cannot_login(self):
+        User.objects.create_user(email="pending@example.com", password=STRONG_PASSWORD)
+        headers = self._csrf_headers(self.client)
+        response = self.client.post(
+            "/api/v1/auth/login/",
+            {"email": "pending@example.com", "password": STRONG_PASSWORD},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_verified_user_can_login_and_read_current_profile(self):
+        user = User.objects.create_user(
+            email="verified@example.com",
+            password=STRONG_PASSWORD,
+            display_name="Verified Customer",
+            email_verified_at=timezone.now(),
+        )
+        headers = self._csrf_headers(self.client)
+        response = self.client.post(
+            "/api/v1/auth/login/",
+            {"email": user.email, "password": STRONG_PASSWORD},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        profile = self.client.get("/api/v1/auth/me/")
+        self.assertEqual(profile.status_code, 200)
+        self.assertEqual(profile.data["email"], user.email)
+        self.assertTrue(profile.data["email_verified"])
+
+    def test_login_rejects_missing_csrf_token(self):
+        User.objects.create_user(
+            email="verified@example.com",
+            password=STRONG_PASSWORD,
+            email_verified_at=timezone.now(),
+        )
+        response = self.csrf_client.post(
+            "/api/v1/auth/login/",
+            {"email": "verified@example.com", "password": STRONG_PASSWORD},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_logout_ends_authenticated_session(self):
+        user = User.objects.create_user(
+            email="verified@example.com",
+            password=STRONG_PASSWORD,
+            email_verified_at=timezone.now(),
+        )
+        self.client.force_login(user)
+        headers = self._csrf_headers(self.client)
+        response = self.client.post("/api/v1/auth/logout/", {}, format="json", **headers)
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(self.client.get("/api/v1/auth/me/").status_code, 403)
+
+    def test_password_reset_request_has_generic_response(self):
+        headers = self._csrf_headers(self.client)
+        missing = self.client.post(
+            "/api/v1/auth/password-reset/",
+            {"email": "missing@example.com"},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(missing.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+        User.objects.create_user(
+            email="reset@example.com",
+            password=STRONG_PASSWORD,
+            email_verified_at=timezone.now(),
+        )
+        existing = self.client.post(
+            "/api/v1/auth/password-reset/",
+            {"email": "reset@example.com"},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(existing.status_code, 200)
+        self.assertEqual(missing.data["detail"], existing.data["detail"])
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_password_reset_token_changes_password(self):
+        user = User.objects.create_user(
+            email="reset@example.com",
+            password=STRONG_PASSWORD,
+            email_verified_at=timezone.now(),
+        )
+        headers = self._csrf_headers(self.client)
+        request_response = self.client.post(
+            "/api/v1/auth/password-reset/",
+            {"email": user.email},
+            format="json",
+            **headers,
+        )
+        self.assertEqual(request_response.status_code, 200)
+        link = next(
+            part for part in mail.outbox[0].body.split()
+            if part.startswith("https://cards.example.test/reset-password?")
+        )
+        query = parse_qs(urlparse(link).query)
+        new_password = "Another-Strong-Password-2026!"
+        confirm = self.client.post(
+            "/api/v1/auth/password-reset/confirm/",
+            {
+                "uid": query["uid"][0],
+                "token": query["token"][0],
+                "new_password": new_password,
+            },
+            format="json",
+            **headers,
+        )
+        self.assertEqual(confirm.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(new_password))
+        self.assertFalse(user.check_password(STRONG_PASSWORD))
+
+    def test_anonymous_user_cannot_read_current_profile(self):
+        response = self.client.get("/api/v1/auth/me/")
+        self.assertEqual(response.status_code, 403)
