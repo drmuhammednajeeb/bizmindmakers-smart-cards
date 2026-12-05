@@ -327,6 +327,54 @@ class AccountAuthenticationTests(TestCase):
         )
         self.assertEqual(response.status_code, 403)
 
+
+    def test_profile_update_rejects_missing_csrf_token(self):
+        user = User.objects.create_user(
+            email="profile-csrf@example.com",
+            password=STRONG_PASSWORD,
+            display_name="Before",
+            email_verified_at=timezone.now(),
+        )
+        self.csrf_client.force_login(user)
+        response = self.csrf_client.patch(
+            "/api/v1/auth/me/",
+            {"display_name": "After"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+        user.refresh_from_db()
+        self.assertEqual(user.display_name, "Before")
+
+    def test_password_change_rejects_missing_csrf_token(self):
+        user = User.objects.create_user(
+            email="password-csrf@example.com",
+            password=STRONG_PASSWORD,
+            email_verified_at=timezone.now(),
+        )
+        self.csrf_client.force_login(user)
+        response = self.csrf_client.post(
+            "/api/v1/auth/password-change/",
+            {
+                "current_password": STRONG_PASSWORD,
+                "new_password": "Another-Strong-Password-2026!",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(STRONG_PASSWORD))
+
+    def test_logout_rejects_missing_csrf_token_and_keeps_session(self):
+        user = User.objects.create_user(
+            email="logout-csrf@example.com",
+            password=STRONG_PASSWORD,
+            email_verified_at=timezone.now(),
+        )
+        self.csrf_client.force_login(user)
+        response = self.csrf_client.post("/api/v1/auth/logout/", {}, format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.csrf_client.get("/api/v1/auth/me/").status_code, 200)
+
     def test_anonymous_user_cannot_read_current_profile(self):
         response = self.client.get("/api/v1/auth/me/")
         self.assertEqual(response.status_code, 403)
