@@ -1,7 +1,7 @@
 # Phase 26 — Invitation Lifecycle and Authorization Tests
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Invitation lifecycle security tests committed; PostgreSQL CI and coverage delta pending.
+**Status:** Verified by GitHub Actions run 47511718410 on PostgreSQL 16; CodeQL run 47511718423 also passed.
 
 ## Tests added
 - Duplicate active invitations return HTTP 409 without sending a second email.
@@ -15,4 +15,4 @@
 Exercise invitation failure paths, role boundaries, and membership reactivation. No production behavior or schema is changed in this phase.
 
 ## Verification
-CI result and updated coverage are pending.
+All **125 tests passed** (`Ran 125 tests`, `OK`). Application-code coverage increased from **94% to 95%** (1,260 statements; 62 missed), remaining above the enforced 90% minimum. No production code or database schema was changed in this phase.
