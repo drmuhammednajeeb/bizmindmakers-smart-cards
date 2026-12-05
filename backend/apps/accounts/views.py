@@ -31,7 +31,8 @@ EMAIL_VERIFICATION_SALT = "bizmindmakers.accounts.email-verification.v1"
 
 def _frontend_link(path, params):
     base = settings.AUTH_FRONTEND_URL.rstrip("/")
-    return f"{base}/{path.lstrip('/')}?{urlencode(params)}"
+    query = {"flow": path.strip("/"), **params}
+    return f"{base}/dashboard/?{urlencode(query)}"
 
 
 def _send_verification_email(user):

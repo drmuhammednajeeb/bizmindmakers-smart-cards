@@ -49,7 +49,7 @@ class AccountAuthenticationTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         link = next(
             part for part in mail.outbox[0].body.split()
-            if part.startswith("https://cards.example.test/verify-email?")
+            if part.startswith("https://cards.example.test/dashboard/?flow=verify-email&")
         )
         return parse_qs(urlparse(link).query)["token"][0]
 
@@ -71,7 +71,7 @@ class AccountAuthenticationTests(TestCase):
         token = self._register_and_get_verification_token()
         user = User.objects.get(email="new@example.com")
         self.assertIsNone(user.email_verified_at)
-        self.assertIn("/verify-email?token=", mail.outbox[0].body)
+        self.assertIn("/dashboard/?flow=verify-email&token=", mail.outbox[0].body)
         self.assertTrue(token)
 
     def test_duplicate_registration_does_not_disclose_existing_account(self):
@@ -234,7 +234,7 @@ class AccountAuthenticationTests(TestCase):
         self.assertEqual(request_response.status_code, 200)
         link = next(
             part for part in mail.outbox[0].body.split()
-            if part.startswith("https://cards.example.test/reset-password?")
+            if part.startswith("https://cards.example.test/dashboard/?flow=reset-password&")
         )
         query = parse_qs(urlparse(link).query)
         new_password = "Another-Strong-Password-2026!"

@@ -100,7 +100,7 @@ _public_base = urlparse(CARD_PUBLIC_BASE_URL)
 if _public_base.scheme != "https" or not _public_base.netloc:
     raise RuntimeError("CARD_PUBLIC_BASE_URL must be an absolute HTTPS URL.")
 
-AUTH_FRONTEND_URL = os.environ.get("AUTH_FRONTEND_URL", "http://localhost:3000")
+AUTH_FRONTEND_URL = os.environ.get("AUTH_FRONTEND_URL", "http://localhost:8000")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@bizmindmakers.local")
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend")
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
