@@ -459,6 +459,7 @@ class OperationalAdminReadOnlyTests(TestCase):
 
         self.site = AdminSite()
         self.request = RequestFactory().get("/admin/")
+        self.request.user = User.objects.create_superuser(email="admin-readonly-tests@example.com", password="Strong-pass-123")
         self.admin_classes = [
             (OrganizationAdmin, Organization),
             (MembershipAdmin, Membership),
