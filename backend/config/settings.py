@@ -71,7 +71,7 @@ if DATABASE_URL:
         "PASSWORD": unquote(parsed.password or ""),
         "HOST": parsed.hostname or "",
         "PORT": str(parsed.port or 5432),
-        "CONN_MAX_AGE": 60,
+        "CONN_MAX_AGE": int(os.environ.get("DJANGO_DB_CONN_MAX_AGE", "60")),
         "OPTIONS": {"sslmode": query.get("sslmode", ["prefer"])[0]},
     }}
 else:
