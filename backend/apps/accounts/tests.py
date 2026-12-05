@@ -381,14 +381,6 @@ class AccountAuthenticationTests(TestCase):
 
 
 
-@override_settings(
-    REST_FRAMEWORK={
-        "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
-        "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-        "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
-        "DEFAULT_THROTTLE_RATES": {"anon": "100/hour", "login": "2/hour"},
-    }
-)
 class AccountScopedThrottleTests(TestCase):
     def setUp(self):
         cache.clear()
@@ -396,9 +388,9 @@ class AccountScopedThrottleTests(TestCase):
 
     def test_login_endpoint_is_rate_limited_by_scope(self):
         payload = {"email": "missing@example.com", "password": "Wrong-Password-123!"}
-        first = self.client.post("/api/v1/auth/login/", payload, format="json")
-        second = self.client.post("/api/v1/auth/login/", payload, format="json")
-        third = self.client.post("/api/v1/auth/login/", payload, format="json")
-        self.assertEqual(first.status_code, 400)
-        self.assertEqual(second.status_code, 400)
-        self.assertEqual(third.status_code, 429)
+        responses = [
+            self.client.post("/api/v1/auth/login/", payload, format="json")
+            for _ in range(11)
+        ]
+        self.assertTrue(all(response.status_code == 400 for response in responses[:10]))
+        self.assertEqual(responses[10].status_code, 429)
