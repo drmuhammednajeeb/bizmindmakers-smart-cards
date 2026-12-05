@@ -1,13 +1,80 @@
+import ipaddress
+import re
+from urllib.parse import urlsplit
+
+from django.core.validators import validate_email
 from rest_framework import serializers
 
 from .models import Card, CardLink
 
 
+def validate_card_link_target(kind, value):
+    """Allow only kind-appropriate destinations; reject executable and local URLs."""
+    value = value.strip()
+    if not value or any(ord(char) < 32 for char in value):
+        raise serializers.ValidationError("رابط الوجهة غير صالح.")
+
+    try:
+        parsed = urlsplit(value)
+    except ValueError as exc:
+        raise serializers.ValidationError("رابط الوجهة غير صالح.") from exc
+
+    if kind == CardLink.Kind.PHONE:
+        if parsed.scheme != "tel" or not re.fullmatch(r"tel:\+?[0-9(). -]{5,24}", value, re.IGNORECASE):
+            raise serializers.ValidationError("رابط الهاتف يجب أن يكون بصيغة tel: ورقم هاتف صالح.")
+        return value
+
+    if kind == CardLink.Kind.EMAIL:
+        if parsed.scheme != "mailto" or parsed.query or parsed.fragment:
+            raise serializers.ValidationError("رابط البريد يجب أن يكون بصيغة mailto:.")
+        try:
+            validate_email(parsed.path)
+        except Exception as exc:
+            raise serializers.ValidationError("عنوان البريد داخل الرابط غير صالح.") from exc
+        return value
+
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise serializers.ValidationError("يجب استخدام رابط HTTPS آمن.")
+
+    hostname = parsed.hostname.rstrip(".").lower()
+    if kind == CardLink.Kind.WHATSAPP and hostname not in {
+        "wa.me", "api.whatsapp.com", "whatsapp.com",
+    }:
+        raise serializers.ValidationError("استخدم رابط WhatsApp الرسمي مثل wa.me.")
+    if kind == CardLink.Kind.WHATSAPP and hostname == "wa.me":
+        if not re.fullmatch(r"/[0-9]{7,15}/?", parsed.path):
+            raise serializers.ValidationError("رقم WhatsApp في الرابط غير صالح.")
+
+    try:
+        address = ipaddress.ip_address(hostname)
+    except ValueError:
+        address = None
+    if address and (address.is_private or address.is_loopback or address.is_link_local or address.is_reserved):
+        raise serializers.ValidationError("لا يُسمح بروابط الشبكات الداخلية.")
+
+    if hostname in {"localhost", "localhost.localdomain"} or hostname.endswith(".localhost"):
+        raise serializers.ValidationError("لا يُسمح بعناوين localhost.")
+
+    return value
+
+
 class CardLinkSerializer(serializers.ModelSerializer):
+    url = serializers.CharField(max_length=1000)
+
     class Meta:
         model = CardLink
         fields = ("id", "kind", "label", "url", "sort_order", "is_visible")
         read_only_fields = ("id",)
+
+    def validate_url(self, value):
+        kind = self.initial_data.get("kind", getattr(self.instance, "kind", CardLink.Kind.OTHER))
+        return validate_card_link_target(kind, value)
+
+    def validate_label(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("اسم الرابط مطلوب.")
+        return value
 
 
 class CardSerializer(serializers.ModelSerializer):
@@ -27,3 +94,20 @@ class CardSerializer(serializers.ModelSerializer):
         if value == Card.Status.PUBLISHED and request and not request.user.is_authenticated:
             raise serializers.ValidationError("Authentication required.")
         return value
+
+
+class PublicCardLinkSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CardLink
+        fields = ("kind", "label", "url", "sort_order")
+
+
+class PublicCardSerializer(serializers.ModelSerializer):
+    links = PublicCardLinkSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Card
+        fields = (
+            "slug", "display_name", "job_title", "company", "bio",
+            "phone", "email", "website", "location", "links",
+        )
