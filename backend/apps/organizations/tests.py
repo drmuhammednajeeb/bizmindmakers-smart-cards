@@ -1,6 +1,7 @@
 from urllib.parse import parse_qs, urlparse
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -11,7 +12,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .access import get_accessible_organizations, get_active_membership_or_404
-from .models import Membership, Organization
+from .models import Membership, MembershipInvitation, Organization
 
 User = get_user_model()
 
@@ -402,6 +403,116 @@ class OrganizationInvitationTests(TestCase):
     def test_active_member_cannot_be_invited_again(self):
         response = self.invite_as(self.owner, email="invite-admin@example.com")
         self.assertEqual(response.status_code, 400)
+
+    def test_duplicate_pending_invitation_returns_conflict(self):
+        first = self.invite_as(self.owner, email="duplicate-invite@example.com")
+        second = self.invite_as(self.owner, email="duplicate-invite@example.com")
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 409)
+        self.assertEqual(
+            MembershipInvitation.objects.filter(
+                organization=self.organization,
+                email="duplicate-invite@example.com",
+                accepted_at__isnull=True,
+                revoked_at__isnull=True,
+            ).count(),
+            1,
+        )
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_invitation_is_removed_when_email_delivery_fails(self):
+        with patch("apps.organizations.views.send_mail", side_effect=RuntimeError("SMTP unavailable")):
+            response = self.invite_as(
+                self.owner, email="delivery-failure@example.com"
+            )
+        self.assertEqual(response.status_code, 503)
+        self.assertFalse(
+            MembershipInvitation.objects.filter(
+                organization=self.organization,
+                email="delivery-failure@example.com",
+            ).exists()
+        )
+
+    def test_admin_cannot_revoke_an_administrator_invitation(self):
+        created = self.invite_as(
+            self.owner, email="future-admin@example.com", role=Membership.Role.ADMIN
+        )
+        self.assertEqual(created.status_code, 201)
+        self.client.force_authenticate(self.admin)
+        response = self.client.delete(f"{self.invites_url}{created.data['id']}/")
+        self.assertEqual(response.status_code, 403)
+        invitation = MembershipInvitation.objects.get(id=created.data["id"])
+        self.assertIsNone(invitation.revoked_at)
+
+    def test_invalid_invitation_token_is_rejected(self):
+        self.client.force_authenticate(self.invitee)
+        response = self.client.post(
+            "/api/v1/organizations/invitations/accept/",
+            {"token": "x" * 32},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_active_member_cannot_accept_an_invitation(self):
+        import hashlib
+        from datetime import timedelta
+
+        Membership.objects.create(
+            organization=self.organization,
+            user=self.invitee,
+            role=Membership.Role.VIEWER,
+            is_active=True,
+        )
+        raw_token = "active-member-invitation-token-12345"
+        invitation = MembershipInvitation.objects.create(
+            organization=self.organization,
+            email=self.invitee.email,
+            role=Membership.Role.EDITOR,
+            token_hash=hashlib.sha256(raw_token.encode("utf-8")).hexdigest(),
+            invited_by=self.owner,
+            expires_at=timezone.now() + timedelta(days=1),
+        )
+        self.client.force_authenticate(self.invitee)
+        response = self.client.post(
+            "/api/v1/organizations/invitations/accept/",
+            {"token": raw_token},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        invitation.refresh_from_db()
+        self.assertIsNone(invitation.accepted_at)
+
+    def test_invitation_reactivates_an_inactive_membership_with_invited_role(self):
+        import hashlib
+        from datetime import timedelta
+
+        membership = Membership.objects.create(
+            organization=self.organization,
+            user=self.invitee,
+            role=Membership.Role.VIEWER,
+            is_active=False,
+        )
+        raw_token = "reactivate-member-invitation-token-123"
+        invitation = MembershipInvitation.objects.create(
+            organization=self.organization,
+            email=self.invitee.email,
+            role=Membership.Role.EDITOR,
+            token_hash=hashlib.sha256(raw_token.encode("utf-8")).hexdigest(),
+            invited_by=self.owner,
+            expires_at=timezone.now() + timedelta(days=1),
+        )
+        self.client.force_authenticate(self.invitee)
+        response = self.client.post(
+            "/api/v1/organizations/invitations/accept/",
+            {"token": raw_token},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        membership.refresh_from_db()
+        invitation.refresh_from_db()
+        self.assertTrue(membership.is_active)
+        self.assertEqual(membership.role, Membership.Role.EDITOR)
+        self.assertIsNotNone(invitation.accepted_at)
 
 
 
