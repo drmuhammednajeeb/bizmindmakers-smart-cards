@@ -20,13 +20,14 @@ The backend uses Django, Django REST Framework, and PostgreSQL.
 - `GET /api/v1/auth/csrf/` — obtain the CSRF cookie before sending browser POST requests.
 - `POST /api/v1/auth/register/` — create an unverified account and send verification email.
 - `POST /api/v1/auth/verify-email/` — verify the signed token (24-hour validity).
+- `POST /api/v1/auth/verification/resend/` — request another verification email without revealing account state.
 - `POST /api/v1/auth/login/` — start a Django session after email verification.
 - `POST /api/v1/auth/logout/` — end the authenticated session.
 - `GET /api/v1/auth/me/` — return the current authenticated account.
 - `POST /api/v1/auth/password-reset/` — request a password reset without disclosing account existence.
 - `POST /api/v1/auth/password-reset/confirm/` — validate the reset token and set a new password.
 
-Browser clients must first request the CSRF endpoint, retain the CSRF cookie, and send its value in the `X-CSRFToken` header for state-changing requests. Session cookies are HttpOnly and Secure when DEBUG is disabled.
+Browser clients must first request the CSRF endpoint, retain the CSRF cookie, and send its value in the `X-CSRFToken` header for state-changing requests. Session cookies are HttpOnly and Secure when DEBUG is disabled. Set `SESSION_COOKIE_SAMESITE=None` and `CSRF_COOKIE_SAMESITE=None` only when the final browser frontend and API are on different sites and HTTPS is enforced; configure the exact frontend origin in `DJANGO_CSRF_TRUSTED_ORIGINS`.
 
 Email verification is required before API login. Local development defaults to console email delivery. Production requires a configured SMTP provider, a real sender address, HTTPS frontend URL, and the frontend must implement the verification/reset screens. No email provider or production database has been provisioned.
 
