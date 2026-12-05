@@ -38,6 +38,13 @@ def validate_card_link_target(kind, value):
             raise serializers.ValidationError("عنوان البريد داخل الرابط غير صالح.") from exc
         return value
 
+    if "\\" in value or any(char.isspace() for char in value):
+        raise serializers.ValidationError("لا يُسمح بالمسافات أو الشرطة العكسية في روابط الويب.")
+    try:
+        parsed.port
+    except ValueError as exc:
+        raise serializers.ValidationError("منفذ الرابط غير صالح.") from exc
+
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
         raise serializers.ValidationError("يجب استخدام رابط HTTPS آمن.")
 
