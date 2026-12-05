@@ -224,7 +224,7 @@ class CardTenantAPITests(TestCase):
 
 
 
-@override_settings(CARD_PUBLIC_BASE_URL="https://cards.example.test/c")
+@override_settings(CARD_PUBLIC_BASE_URL="https://cards.example.test/c/")
 class PublicCardExportTests(TestCase):
     def setUp(self):
         cache.clear()
@@ -304,7 +304,7 @@ class PublicCardExportTests(TestCase):
 
 
 
-@override_settings(CARD_PUBLIC_BASE_URL="https://cards.example.test/c")
+@override_settings(CARD_PUBLIC_BASE_URL="https://cards.example.test/c/")
 class PublicCardPageTests(TestCase):
     def setUp(self):
         self.organization = Organization.objects.create(name="Public Clinic", slug="public-clinic")
@@ -427,7 +427,7 @@ from apps.cards.models import CardDailyMetric
 from apps.platform.models import AuditLog
 
 
-@override_settings(CARD_PUBLIC_BASE_URL="https://cards.example.test/c")
+@override_settings(CARD_PUBLIC_BASE_URL="https://cards.example.test/c/")
 class CardAnalyticsAndAuditTests(TestCase):
     def setUp(self):
         self.owner = User.objects.create_user(email="analytics-owner@example.com", password="Strong-pass-123")

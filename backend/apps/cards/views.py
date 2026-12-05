@@ -243,7 +243,7 @@ class PublicCardQrView(APIView):
     def get(self, request, slug):
         card = _get_published_card(slug)
         _record_metric(card, "qr_requests")
-        public_url = f"{settings.CARD_PUBLIC_BASE_URL}/{card.slug}/"
+        public_url = f"{settings.CARD_PUBLIC_BASE_URL.rstrip('/')}/{card.slug}/"
         qr = qrcode.QRCode(
             version=None,
             error_correction=qrcode.constants.ERROR_CORRECT_M,
@@ -312,7 +312,7 @@ class PublicCardPageView(APIView):
             "card": card,
             "theme": theme,
             "links": card.links.filter(is_active=True),
-            "public_url": f"{settings.CARD_PUBLIC_BASE_URL}/{card.slug}/",
+            "public_url": f"{settings.CARD_PUBLIC_BASE_URL.rstrip('/')}/{card.slug}/",
             "qr_url": f"/api/v1/cards/public/cards/{card.slug}/qr.svg",
             "vcard_url": f"/api/v1/cards/public/cards/{card.slug}/vcard/",
         }

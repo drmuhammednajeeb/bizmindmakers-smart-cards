@@ -101,7 +101,7 @@ class PublicCardSerializer(serializers.ModelSerializer):
         )
 
     def get_public_url(self, obj):
-        return f"{settings.CARD_PUBLIC_BASE_URL}/{obj.slug}/"
+        return f"{settings.CARD_PUBLIC_BASE_URL.rstrip('/')}/{obj.slug}/"
 
     def get_nfc_url(self, obj):
         return self.get_public_url(obj)
