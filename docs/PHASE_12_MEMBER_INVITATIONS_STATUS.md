@@ -1,7 +1,7 @@
 # Phase 12 — Organization Member Invitations
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Invitation API and tests committed; PostgreSQL CI verification pending.
+**Status:** Verified by GitHub Actions run 47490459636.
 
 ## Implemented
 - Owner and Admin can invite organization members by email as ADMIN, EDITOR, or VIEWER; only OWNER may invite another ADMIN.
@@ -21,4 +21,4 @@
 - `POST /api/v1/organizations/invitations/accept/`
 
 ## Verification
-Automated tests cover token hashing, role restrictions, email match and verification, expiry, duplicate active membership, listing, revocation, and acceptance. CI must pass before this phase is marked verified.
+GitHub Actions run **47490459636** passed on commit `59b0d104a3903bf9f6cc8eb89923bffebc3b222a` using PostgreSQL 16. All **86 tests** passed (`Ran 86 tests`, `OK`), including token hashing, role restrictions, email match and verification, expiry, duplicate active membership, listing, revocation, and acceptance.

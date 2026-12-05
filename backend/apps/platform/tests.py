@@ -95,3 +95,49 @@ class PlatformAuditLogTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/platform/audit/").status_code, 200)
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get("/api/v1/platform/audit/").status_code, 403)
+
+
+
+class PlatformStaffSafetyTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.staff = User.objects.create_superuser(
+            email="safety-root@example.com", password="Strong-pass-123"
+        )
+        self.second_staff = User.objects.create_user(
+            email="safety-staff@example.com", password="Strong-pass-123",
+            is_staff=True,
+        )
+
+    def test_staff_cannot_deactivate_themselves(self):
+        self.client.force_authenticate(self.staff)
+        response = self.client.patch(
+            f"/api/v1/platform/users/{self.staff.pk}/status/",
+            {"is_active": False}, format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(User.objects.get(pk=self.staff.pk).is_active)
+
+    def test_last_active_staff_account_cannot_be_deactivated(self):
+        self.client.force_authenticate(self.staff)
+        response = self.client.patch(
+            f"/api/v1/platform/users/{self.second_staff.pk}/status/",
+            {"is_active": False}, format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.get(pk=self.second_staff.pk).is_active)
+
+        response = self.client.patch(
+            f"/api/v1/platform/users/{self.staff.pk}/status/",
+            {"is_active": False}, format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(User.objects.get(pk=self.staff.pk).is_active)
+
+    def test_last_active_superuser_cannot_be_deactivated_even_if_staff_remains(self):
+        self.client.force_authenticate(self.staff)
+        response = self.client.patch(
+            f"/api/v1/platform/users/{self.staff.pk}/status/",
+            {"is_active": False}, format="json",
+        )
+        self.assertEqual(response.status_code, 400)

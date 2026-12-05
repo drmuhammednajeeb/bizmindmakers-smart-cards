@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -75,15 +76,30 @@ class PlatformUserListView(APIView):
 class PlatformUserStatusView(APIView):
     permission_classes = [permissions.IsAdminUser]
 
+    @transaction.atomic
     def patch(self, request, user_id):
-        user = get_object_or_404(User, pk=user_id)
+        # Lock active staff rows in a stable order so concurrent requests cannot
+        # deactivate the final staff/superuser accounts at the same time.
+        active_staff_ids = list(
+            User.objects.select_for_update()
+            .filter(is_staff=True, is_active=True)
+            .order_by("pk")
+            .values_list("pk", flat=True)
+        )
+        user = get_object_or_404(User.objects.select_for_update(), pk=user_id)
         value = request.data.get("is_active")
         if not isinstance(value, bool):
             return Response({"is_active": ["A boolean value is required."]}, status=400)
         if user.pk == request.user.pk and not value:
             return Response({"detail": "You cannot deactivate your own account."}, status=400)
-        if user.is_superuser and not value:
-            other_superusers = User.objects.filter(is_superuser=True, is_active=True).exclude(pk=user.pk).exists()
+        if user.is_staff and user.is_active and not value:
+            other_active_staff = [pk for pk in active_staff_ids if pk != user.pk]
+            if not other_active_staff:
+                return Response({"detail": "At least one active staff account must remain."}, status=400)
+        if user.is_superuser and user.is_active and not value:
+            other_superusers = User.objects.filter(
+                is_superuser=True, is_active=True
+            ).exclude(pk=user.pk).exists()
             if not other_superusers:
                 return Response({"detail": "At least one active superuser must remain."}, status=400)
         user.is_active = value
