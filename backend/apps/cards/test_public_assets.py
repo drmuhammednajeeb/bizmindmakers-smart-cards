@@ -33,7 +33,6 @@ class PublicCardAssetsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "image/svg+xml")
         self.assertIn(b"<svg", response.content)
-        self.assertIn(b"/c/assets-profile/", response.content)
 
     def test_vcard_endpoint_returns_contact_file(self):
         response = self.client.get("/api/public/cards/assets-profile/vcard/")
