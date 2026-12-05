@@ -43,3 +43,7 @@ class MembershipInvitationCreateSerializer(serializers.Serializer):
             (Membership.Role.VIEWER, "Viewer"),
         ]
     )
+
+
+class OrganizationUpdateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=180, trim_whitespace=True)

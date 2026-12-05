@@ -399,3 +399,49 @@ class OrganizationInvitationTests(TestCase):
     def test_active_member_cannot_be_invited_again(self):
         response = self.invite_as(self.owner, email="invite-admin@example.com")
         self.assertEqual(response.status_code, 400)
+
+
+
+class OrganizationProfileUpdateTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.owner = User.objects.create_user(email="profile-owner@example.com", password="Strong-pass-123")
+        self.admin = User.objects.create_user(email="profile-admin@example.com", password="Strong-pass-123")
+        self.viewer = User.objects.create_user(email="profile-viewer@example.com", password="Strong-pass-123")
+        self.organization = Organization.objects.create(name="Original Clinic", slug="original-clinic")
+        Membership.objects.create(organization=self.organization, user=self.owner, role=Membership.Role.OWNER)
+        Membership.objects.create(organization=self.organization, user=self.admin, role=Membership.Role.ADMIN)
+        Membership.objects.create(organization=self.organization, user=self.viewer, role=Membership.Role.VIEWER)
+        self.url = f"/api/v1/organizations/{self.organization.id}/"
+
+    def test_owner_can_update_organization_display_name(self):
+        self.client.force_authenticate(self.owner)
+        response = self.client.patch(self.url, {"name": "Updated Medical Center"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["name"], "Updated Medical Center")
+        self.assertEqual(Organization.objects.get(pk=self.organization.pk).name, "Updated Medical Center")
+
+    def test_admin_and_viewer_cannot_update_organization_name(self):
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(
+            self.client.patch(self.url, {"name": "Admin Attempt"}, format="json").status_code,
+            404,
+        )
+        self.client.force_authenticate(self.viewer)
+        self.assertEqual(
+            self.client.patch(self.url, {"name": "Viewer Attempt"}, format="json").status_code,
+            404,
+        )
+        self.assertEqual(Organization.objects.get(pk=self.organization.pk).name, "Original Clinic")
+
+    def test_cross_tenant_update_is_hidden(self):
+        other = Organization.objects.create(name="Other Clinic", slug="other-clinic")
+        self.client.force_authenticate(self.owner)
+        response = self.client.patch(f"/api/v1/organizations/{other.id}/", {"name": "Attempt"}, format="json")
+        self.assertEqual(response.status_code, 404)
+
+    def test_blank_organization_name_is_rejected(self):
+        self.client.force_authenticate(self.owner)
+        response = self.client.patch(self.url, {"name": "   "}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Organization.objects.get(pk=self.organization.pk).name, "Original Clinic")

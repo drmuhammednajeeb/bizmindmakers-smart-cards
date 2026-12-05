@@ -20,6 +20,7 @@ from .access import get_accessible_organizations, get_active_membership_or_404
 from .models import Membership, MembershipInvitation, Organization
 from .serializers import (
     MembershipRoleUpdateSerializer,
+    OrganizationUpdateSerializer,
     MembershipInvitationCreateSerializer,
     OrganizationCreateSerializer,
     OrganizationMemberSerializer,
@@ -64,6 +65,29 @@ class OrganizationDetailView(APIView):
             organization_id=organization_id,
         )
         data = OrganizationSerializer(membership.organization).data
+        data["role"] = membership.role
+        return Response(data)
+
+    def patch(self, request, organization_id):
+        membership = get_active_membership_or_404(
+            user=request.user,
+            organization_id=organization_id,
+            roles=[Membership.Role.OWNER],
+        )
+        serializer = OrganizationUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        organization = membership.organization
+        organization.name = serializer.validated_data["name"]
+        organization.save(update_fields=["name", "updated_at"])
+        record_audit(
+            actor=request.user,
+            organization=organization,
+            action="organization.profile_updated",
+            target_type="organization",
+            target_id=organization.id,
+            metadata={"updated_fields": ["name"]},
+        )
+        data = OrganizationSerializer(organization).data
         data["role"] = membership.role
         return Response(data)
 
