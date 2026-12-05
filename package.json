@@ -1,0 +1,8 @@
+{
+  "name": "bizmindmakers-smart-cards",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
