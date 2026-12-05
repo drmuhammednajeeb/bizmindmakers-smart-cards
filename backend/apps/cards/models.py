@@ -1,0 +1,58 @@
+from django.db import models
+from apps.organizations.models import Tenant
+
+
+class Card(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+        DISABLED = "disabled", "Disabled"
+
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="cards")
+    slug = models.SlugField(max_length=100, unique=True)
+    display_name = models.CharField(max_length=160)
+    job_title = models.CharField(max_length=160, blank=True)
+    company = models.CharField(max_length=160, blank=True)
+    bio = models.CharField(max_length=500, blank=True)
+    phone = models.CharField(max_length=32, blank=True)
+    email = models.EmailField(blank=True)
+    website = models.URLField(blank=True)
+    location = models.CharField(max_length=180, blank=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.DRAFT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        indexes = [
+            models.Index(fields=["tenant", "status"]),
+            models.Index(fields=["slug", "status"]),
+        ]
+
+    def __str__(self):
+        return self.display_name
+
+
+class CardLink(models.Model):
+    class Kind(models.TextChoices):
+        WHATSAPP = "whatsapp", "WhatsApp"
+        PHONE = "phone", "Phone"
+        EMAIL = "email", "Email"
+        WEBSITE = "website", "Website"
+        SOCIAL = "social", "Social"
+        LOCATION = "location", "Location"
+        OTHER = "other", "Other"
+
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="links")
+    kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.OTHER)
+    label = models.CharField(max_length=80)
+    url = models.URLField(max_length=1000)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    is_visible = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        indexes = [models.Index(fields=["card", "is_visible", "sort_order"])]
+
+    def __str__(self):
+        return f"{self.card_id}:{self.label}"
