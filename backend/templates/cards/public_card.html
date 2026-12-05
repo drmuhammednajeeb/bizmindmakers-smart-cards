@@ -22,7 +22,7 @@
 <body>
 <main class="shell">
   <header class="top"><span class="brand">BIZMINDMAKERS</span><button class="lang" id="langToggle" type="button" aria-label="Change language">English</button></header>
-  <article class="card" style="--primary:{{ theme.primary_color|default:'#0B1F3A' }};--accent:{{ theme.accent_color|default:'#D4AF37' }}">
+  <article class="card" data-public-url="{{ public_url }}" style="--primary:{{ theme.primary_color|default:'#0B1F3A' }};--accent:{{ theme.accent_color|default:'#D4AF37' }}">
     {% if card.avatar_url %}<img class="avatar" src="{{ card.avatar_url }}" alt="{{ card.display_name }}" referrerpolicy="no-referrer" loading="lazy">{% else %}<div class="avatar-fallback" aria-hidden="true">{{ card.display_name|first|upper }}</div>{% endif %}
     <h1>{{ card.display_name }}</h1>
     {% if card.job_title %}<p class="role">{{ card.job_title }}</p>{% endif %}
