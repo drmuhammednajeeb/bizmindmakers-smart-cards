@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -19,6 +20,8 @@ from rest_framework.test import APIClient
 )
 class CustomerJourneyEndToEndTests(TestCase):
     def setUp(self):
+        # Keep this journey independent from throttle counters left by other tests.
+        cache.clear()
         self.client = APIClient()
 
     def register_customer(self, *, email, full_name, workspace_name):
