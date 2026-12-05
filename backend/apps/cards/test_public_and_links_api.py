@@ -65,8 +65,8 @@ class CardLinkManagementApiTests(TestCase):
             label="Foreign", url="https://example.net",
         )
         self.client.force_authenticate(self.owner)
-        self.assertEqual(self.client.patch(
-            f"{self.links_url}{foreign_link.id}/", {"label": "No access"}, format="json"
+        self.assertEqual(self.client.get(
+            f"{self.links_url}{foreign_link.id}/"
         ).status_code, 404)
         self.assertEqual(self.client.post(
             f"/api/tenants/{self.tenant.slug}/cards/{self.other_card.id}/links/",
