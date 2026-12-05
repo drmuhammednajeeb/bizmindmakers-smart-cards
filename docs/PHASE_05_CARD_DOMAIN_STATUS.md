@@ -1,7 +1,7 @@
 # Phase 05 — Digital Card Domain
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Implementation committed; PostgreSQL CI verification pending.
+**Status:** Implemented and verified by GitHub Actions run 47487190310.
 
 ## Scope
 
@@ -19,7 +19,7 @@ Build the tenant-owned card domain and its initial authenticated management/publ
 - Every tenant API resolves membership from the authenticated user and database, then scopes card/link/theme queries to the organization.
 - Public card endpoint returns only published, non-archived cards belonging to active organizations.
 - Public serializer is allow-listed and excludes tenant identifiers, lifecycle state, archive state, and private contact fields.
-- Website, avatar, and social URLs are restricted to HTTP/HTTPS.
+- Website, avatar, and social URLs are restricted to HTTP/HTTPS at both model and API serializer validation boundaries.
 
 ## API routes
 
@@ -32,7 +32,7 @@ Build the tenant-owned card domain and its initial authenticated management/publ
 
 ## Verification
 
-Automated tests cover tenant isolation, role boundaries, publication visibility, private-field suppression, archived cards, active social links, URL scheme validation, and theme color validation. The phase remains unverified until CI passes Django checks, migration consistency, and the PostgreSQL-backed tests.
+GitHub Actions run **47487190310** completed successfully on commit `3c358228791d0d1503cd7fc02a5e2567cb641c72`. PostgreSQL 16-backed CI passed Python compilation, Django system checks, migration consistency (`No changes detected`), and all **47 tests** (`Ran 47 tests`, `OK`). Coverage includes tenant isolation, role boundaries, publication visibility, private-field suppression, archived cards, active social links, HTTP/HTTPS URL validation, and theme color validation. This verifies the committed backend and tests, not production security certification.
 
 ## Not yet included
 
