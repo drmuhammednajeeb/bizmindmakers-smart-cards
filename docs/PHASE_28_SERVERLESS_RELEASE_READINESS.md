@@ -1,7 +1,7 @@
 # Phase 28 — Serverless Database Connection Lifecycle
 
 **Branch:** `rebuild/clean-foundation`  
-**Status:** Unified PostgreSQL/SQLite connection lifetime setting committed; CI verification pending.
+**Status:** Verified by GitHub Actions run 47494931667.
 
 ## Changes
 - Standardized on the single environment variable `DJANGO_DB_CONN_MAX_AGE`.
@@ -14,4 +14,4 @@
 The project exposes both ASGI and WSGI entrypoints. Vercel's Python runtime prefers ASGI when both are present, and Django recommends disabling persistent database connections in async mode.
 
 ## Verification
-CI result is pending. No database schema changes, credentials, Vercel project, or deployment were created.
+GitHub Actions run **47494931667** passed on commit `0babccbbc9c43c178d9b05fb1e43e5467fd45310` using PostgreSQL 16. All **107 tests** passed (`Ran 107 tests`, `OK`), and `pip-audit` reported no known vulnerabilities. No database schema changes, credentials, Vercel project, or deployment were created.
