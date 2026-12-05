@@ -6,20 +6,20 @@ import { onRequestGet as getHealth } from "../functions/api/health.js";
 function makeDb({ card = null, links = [] } = {}) {
   return {
     prepare(sql) {
-      return {
+      const statement = {
         bind() {
-          return {
-            async first() {
-              if (sql.includes("FROM cards")) return card;
-              return { ok: 1 };
-            },
-            async all() {
-              if (sql.includes("FROM card_links")) return { results: links };
-              return { results: [] };
-            }
-          };
+          return statement;
+        },
+        async first() {
+          if (sql.includes("FROM cards")) return card;
+          return { ok: 1 };
+        },
+        async all() {
+          if (sql.includes("FROM card_links")) return { results: links };
+          return { results: [] };
         }
       };
+      return statement;
     }
   };
 }
