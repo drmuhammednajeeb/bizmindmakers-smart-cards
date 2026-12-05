@@ -16,12 +16,17 @@ The backend uses Django, Django REST Framework, and PostgreSQL.
 6. Run `python manage.py migrate`.
 7. Run `python manage.py test`.
 
+## Browser pages
+- `GET /dashboard/` — customer dashboard for cards, team, organization settings, exports, and account security.
+- `GET /platform/` — staff-only platform control center.
+- `GET /c/{slug}/` — public digital business card.
+
 ## Public card exports
 - `GET /api/v1/cards/public/cards/{slug}/` — public profile JSON with canonical public URL and NFC payload URL.
 - `GET /api/v1/cards/public/cards/{slug}/qr.svg` — SVG QR code containing the canonical HTTPS URL.
 - `GET /api/v1/cards/public/cards/{slug}/vcard/` — downloadable vCard 3.0 contact file respecting privacy flags.
 
-Set `CARD_PUBLIC_BASE_URL` to the final HTTPS public-card frontend base, such as `https://cards.example.com/c`. The `.env.example` value is a placeholder, and the human-facing public profile page is still pending.
+Set `CARD_PUBLIC_BASE_URL` to the final HTTPS public-card frontend base, such as `https://cards.example.com/c`. The `.env.example` value is a placeholder. The public profile page is available at `/c/{slug}/` and is not considered production-ready until the final public domain and environment settings are configured.
 
 ## Authentication API
 - `GET /api/v1/auth/csrf/` — obtain the CSRF cookie before sending browser POST requests.
@@ -33,9 +38,10 @@ Set `CARD_PUBLIC_BASE_URL` to the final HTTPS public-card frontend base, such as
 - `GET /api/v1/auth/me/` — return the current authenticated account.
 - `POST /api/v1/auth/password-reset/` — request a password reset without disclosing account existence.
 - `POST /api/v1/auth/password-reset/confirm/` — validate the reset token and set a new password.
+- `POST /api/v1/auth/password-change/` — change the authenticated user's password after checking the current password; the session remains active.
 
 Browser clients must first request the CSRF endpoint, retain the CSRF cookie, and send its value in the `X-CSRFToken` header for state-changing requests. Session cookies are HttpOnly and Secure when DEBUG is disabled. Set `SESSION_COOKIE_SAMESITE=None` and `CSRF_COOKIE_SAMESITE=None` only when the final browser frontend and API are on different sites and HTTPS is enforced; configure the exact frontend origin in `DJANGO_CSRF_TRUSTED_ORIGINS`.
 
-Email verification is required before API login. Local development defaults to console email delivery. Production requires a configured SMTP provider, a real sender address, HTTPS frontend URL, and the frontend must implement the verification/reset screens. No email provider or production database has been provisioned.
+Email verification is required before API login. Local development defaults to console email delivery. Production requires a configured SMTP provider, a real sender address, HTTPS frontend URL, and the frontend must implement the verification/reset screens. No email provider or production database has been provisioned. Organization owners can update the organization display name; member management and invitations are restricted by server-side roles.
 
 Do not use production credentials locally or commit `.env`. Vercel deployment is intentionally deferred.
