@@ -1,5 +1,6 @@
 from rest_framework import serializers
-from .models import Organization
+from .models import Membership, Organization
+
 
 class OrganizationSerializer(serializers.ModelSerializer):
     class Meta:
@@ -12,3 +13,27 @@ class OrganizationCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organization
         fields = ("name", "slug")
+
+
+class OrganizationMemberSerializer(serializers.ModelSerializer):
+    membership_id = serializers.UUIDField(source="id", read_only=True)
+    user_id = serializers.UUIDField(source="user.id", read_only=True)
+    email = serializers.EmailField(source="user.email", read_only=True)
+    display_name = serializers.CharField(source="user.display_name", read_only=True)
+
+    class Meta:
+        model = Membership
+        fields = (
+            "membership_id",
+            "user_id",
+            "email",
+            "display_name",
+            "role",
+            "is_active",
+            "created_at",
+        )
+        read_only_fields = fields
+
+
+class MembershipRoleUpdateSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=Membership.Role.choices)
