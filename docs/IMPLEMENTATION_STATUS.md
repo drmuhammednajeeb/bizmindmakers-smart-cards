@@ -28,7 +28,7 @@ Included:
 
 Not yet completed:
 - D1 database creation and applying the migration in Cloudflare.
-- Runtime execution tests against a real D1 binding.\n- Confirmation of a completed GitHub Actions run; the repository currently has no run result available for this commit.
+- Runtime execution tests against a real D1 binding.\n- A GitHub Actions run on commit `28d9371c3119b1e08f11dafabf22e4c1a2e31ccd` completed successfully; all 5 Node tests passed.
 - Authentication, sign-up, tenant creation, and role-based authorization.
 - Authenticated card creation/editing and persistent dashboard integration.
 - Public card frontend rendering from the API.
