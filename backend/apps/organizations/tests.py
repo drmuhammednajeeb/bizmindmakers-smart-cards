@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.http import Http404
 from django.test import TestCase
 from rest_framework.test import APIClient
 from .access import get_accessible_organizations, get_active_membership_or_404
@@ -19,15 +20,13 @@ class OrganizationAccessTests(TestCase):
         self.assertEqual(list(get_accessible_organizations(user=self.alice)), [self.org_a])
 
     def test_cross_tenant_membership_lookup_returns_404(self):
-        with self.assertRaises(Exception) as raised:
+        with self.assertRaises(Http404):
             get_active_membership_or_404(user=self.alice, organization_id=self.org_b.id)
-        self.assertEqual(getattr(raised.exception, "status_code", None), 404)
 
     def test_inactive_membership_is_denied(self):
         Membership.objects.filter(organization=self.org_a, user=self.alice).update(is_active=False)
-        with self.assertRaises(Exception) as raised:
+        with self.assertRaises(Http404):
             get_active_membership_or_404(user=self.alice, organization_id=self.org_a.id)
-        self.assertEqual(getattr(raised.exception, "status_code", None), 404)
 
     def test_inactive_organization_is_hidden(self):
         self.org_a.is_active = False
