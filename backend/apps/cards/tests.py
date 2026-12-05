@@ -369,3 +369,17 @@ class PublicCardPageTests(TestCase):
         response = self.client.get("/c/public-profile/")
         self.assertNotContains(response, "<script>alert('xss')</script>")
         self.assertContains(response, "&lt;script&gt;")
+
+
+class CustomerDashboardPageTests(TestCase):
+    def test_dashboard_page_sets_csrf_cookie(self):
+        response = self.client.get("/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("csrftoken", response.cookies)
+        self.assertContains(response, 'id="loginForm"')
+        self.assertContains(response, 'id="workspace"')
+
+    def test_dashboard_page_is_available_after_login(self):
+        user = User.objects.create_user(email="dashboard@example.com", password="Strong-pass-123")
+        self.client.force_login(user)
+        self.assertEqual(self.client.get("/dashboard/").status_code, 200)

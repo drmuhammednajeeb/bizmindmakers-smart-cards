@@ -283,3 +283,11 @@ class PublicCardPageView(APIView):
             "vcard_url": f"/api/v1/cards/public/cards/{card.slug}/vcard/",
         }
         return render(request, "cards/public_card.html", context)
+
+
+from django.views.decorators.csrf import ensure_csrf_cookie
+
+
+@ensure_csrf_cookie
+def customer_dashboard_page(request):
+    return render(request, "cards/customer_dashboard.html")
