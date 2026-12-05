@@ -84,6 +84,7 @@ class OrganizationMemberDetailView(APIView):
         queryset = Membership.objects.filter(
             organization_id=organization_id,
             organization__is_active=True,
+            is_active=True,
         )
         if lock:
             queryset = queryset.select_for_update()
@@ -101,10 +102,10 @@ class OrganizationMemberDetailView(APIView):
         serializer.is_valid(raise_exception=True)
         new_role = serializer.validated_data["role"]
 
-        if actor.role == Membership.Role.ADMIN and target.role in {
-            Membership.Role.OWNER,
-            Membership.Role.ADMIN,
-        }:
+        if actor.role == Membership.Role.ADMIN and (
+            target.role in {Membership.Role.OWNER, Membership.Role.ADMIN}
+            or new_role in {Membership.Role.OWNER, Membership.Role.ADMIN}
+        ):
             raise PermissionDenied("Admins may manage editor and viewer memberships only.")
 
         if target.role == Membership.Role.OWNER and new_role != Membership.Role.OWNER:
