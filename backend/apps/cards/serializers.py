@@ -20,7 +20,12 @@ def validate_card_link_target(kind, value):
         raise serializers.ValidationError("رابط الوجهة غير صالح.") from exc
 
     if kind == CardLink.Kind.PHONE:
-        if parsed.scheme != "tel" or not re.fullmatch(r"tel:\+?[0-9(). -]{5,24}", value, re.IGNORECASE):
+        digits = re.sub(r"\D", "", parsed.path)
+        if (
+            parsed.scheme != "tel"
+            or not re.fullmatch(r"\+?[0-9(). -]{5,24}", parsed.path)
+            or not 5 <= len(digits) <= 15
+        ):
             raise serializers.ValidationError("رابط الهاتف يجب أن يكون بصيغة tel: ورقم هاتف صالح.")
         return value
 
@@ -49,11 +54,13 @@ def validate_card_link_target(kind, value):
         address = ipaddress.ip_address(hostname)
     except ValueError:
         address = None
-    if address and (address.is_private or address.is_loopback or address.is_link_local or address.is_reserved):
-        raise serializers.ValidationError("لا يُسمح بروابط الشبكات الداخلية.")
+    if address and not address.is_global:
+        raise serializers.ValidationError("لا يُسمح بعناوين IP غير العامة.")
 
-    if hostname in {"localhost", "localhost.localdomain"} or hostname.endswith(".localhost"):
-        raise serializers.ValidationError("لا يُسمح بعناوين localhost.")
+    if hostname in {"localhost", "localhost.localdomain"} or hostname.endswith(
+        (".localhost", ".local", ".internal", ".lan")
+    ):
+        raise serializers.ValidationError("لا يُسمح بأسماء مضيفي الشبكات الداخلية.")
 
     return value
 
