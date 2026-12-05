@@ -319,8 +319,12 @@ class PublicCardPageTests(TestCase):
             phone="+966500000000",
             whatsapp="+966511111111",
             website="https://example.com",
+            address="King Road",
+            city="Jeddah",
+            country="Saudi Arabia",
             show_email=False,
             show_phone=False,
+            show_address=False,
         )
         CardTheme.objects.create(card=self.card)
         self.active_link = CardLink.objects.create(
@@ -349,6 +353,19 @@ class PublicCardPageTests(TestCase):
         self.assertNotContains(response, "Hidden Link")
         self.assertNotContains(response, "private@example.com")
         self.assertNotContains(response, "+966500000000")
+        self.assertNotContains(response, "King Road")
+        self.assertNotContains(response, "View location on map")
+
+    def test_public_page_shows_address_and_map_link_only_when_enabled(self):
+        self.card.show_address = True
+        self.card.save(update_fields=["show_address"])
+        response = self.client.get("/c/public-profile/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "King Road")
+        self.assertContains(response, "Jeddah")
+        self.assertContains(response, "Saudi Arabia")
+        self.assertContains(response, "google.com/maps/search/")
+        self.assertContains(response, "View location on map")
 
     def test_unpublished_card_page_is_not_found(self):
         self.card.status = Card.Status.DRAFT
