@@ -16,6 +16,9 @@
 
 ## Click measurement and redirect safety
 - Public link clicks go through `/api/public/cards/<slug>/links/<link-id>/click/`.
+- Native profile actions (phone, email, and website) go through `/api/public/cards/<slug>/actions/<action>/click/`; the destination is taken from the published card record, never from a request parameter.
+- vCard downloads are counted as the `vcard` action when the `.vcf` asset is requested.
+- The dashboard exposes native action counts separately as `clicks_by_action`; these events also contribute to total card clicks.
 - The server resolves the link by both public card and visible link ID, records the event, then redirects to the destination already stored on that CardLink.
 - The endpoint does not accept a caller-supplied destination URL.
 - Hidden links and links on unpublished/disabled cards cannot be used through the public redirect endpoint.
