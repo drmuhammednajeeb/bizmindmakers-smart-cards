@@ -317,6 +317,32 @@ class PublicCardPhotoView(APIView):
         return response
 
 
+class TenantCardPhotoView(APIView):
+    permission_classes = [TenantMembershipPermission]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "public_card"
+
+    def get(self, request, tenant_slug, card_id):
+        card = get_object_or_404(
+            Card.objects.filter(tenant=self.tenant_membership.tenant),
+            pk=card_id,
+        )
+        if not card.profile_image:
+            from django.http import Http404
+            raise Http404
+        suffix = card.profile_image.name.lower().rsplit(".", 1)[-1]
+        content_type = {
+            "jpg": "image/jpeg",
+            "jpeg": "image/jpeg",
+            "png": "image/png",
+            "webp": "image/webp",
+        }.get(suffix, "application/octet-stream")
+        response = FileResponse(card.profile_image.open("rb"), content_type=content_type)
+        response["Content-Disposition"] = "inline"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
 class TenantAnalyticsView(APIView):
     permission_classes = [TenantMembershipPermission]
 
