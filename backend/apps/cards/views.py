@@ -1,5 +1,5 @@
 from django.db.models import Count, Q
-from django.http import HttpResponse, HttpResponseRedirect
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from rest_framework import status
@@ -18,7 +18,7 @@ from apps.organizations.permissions import (
 )
 from .models import Card, CardEvent, CardLink
 from .public import get_public_card_or_404
-from .serializers import CardLinkSerializer, CardSerializer, PublicCardSerializer
+from .serializers import CardLinkSerializer, CardSerializer, PublicCardSerializer, validate_card_link_target
 
 
 VALID_SOURCES = {choice for choice, _label in CardEvent.Source.choices}
@@ -192,8 +192,11 @@ class PublicCardLinkClickView(APIView):
         )
         if not is_probable_bot(request):
             record_event(card, CardEvent.EventType.CLICK, event_source(request), link=link)
-        # Redirect only to the HTTPS/tel/mailto destination already stored on this card link.
-        return HttpResponseRedirect(link.url)
+        # Revalidate the stored destination and never accept a caller-supplied redirect URL.
+        validate_card_link_target(link.kind, link.url)
+        response = HttpResponse(status=302)
+        response["Location"] = link.url
+        return response
 
 
 class PublicCardAssetView(APIView):
