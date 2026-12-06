@@ -35,13 +35,14 @@ def is_probable_bot(request):
     return any(marker in user_agent for marker in BOT_MARKERS)
 
 
-def record_event(card, event_type, source, link=None):
+def record_event(card, event_type, source, link=None, action=""):
     CardEvent.objects.create(
         tenant_id=card.tenant_id,
         card=card,
         link=link,
         event_type=event_type,
         source=source,
+        action=action,
     )
 
 
@@ -199,6 +200,34 @@ class PublicCardLinkClickView(APIView):
         return response
 
 
+class PublicCardActionClickView(APIView):
+    authentication_classes = []
+    permission_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "public_card"
+
+    def get(self, request, slug, action):
+        card = get_public_card_or_404(slug)
+        destinations = {
+            "phone": f"tel:{card.phone}" if card.phone else "",
+            "email": f"mailto:{card.email}" if card.email else "",
+            "website": card.website or "",
+        }
+        if action not in destinations or not destinations[action]:
+            from django.http import Http404
+            raise Http404
+        if not is_probable_bot(request):
+            record_event(
+                card,
+                CardEvent.EventType.CLICK,
+                event_source(request),
+                action=action,
+            )
+        response = HttpResponse(status=302)
+        response["Location"] = destinations[action]
+        return response
+
+
 class PublicCardAssetView(APIView):
     authentication_classes = []
     permission_classes = []
@@ -227,6 +256,9 @@ class PublicCardAssetView(APIView):
                 back_color="#ffffff",
             )
             return HttpResponse(image.to_string(encoding="utf-8"), content_type="image/svg+xml")
+
+        if asset == "vcard" and not is_probable_bot(request):
+            record_event(card, CardEvent.EventType.CLICK, event_source(request), action=CardEvent.Action.VCARD)
 
         def escape_vcard(value):
             return (
@@ -297,6 +329,10 @@ class TenantAnalyticsView(APIView):
             "clicks_by_source": [
                 {"source": item["source"], "count": item["total"]}
                 for item in clicks.values("source").annotate(total=Count("id")).order_by("source")
+            ],
+            "clicks_by_action": [
+                {"action": item["action"], "count": item["total"]}
+                for item in clicks.exclude(action="").values("action").annotate(total=Count("id")).order_by("action")
             ],
             "cards": [
                 {
