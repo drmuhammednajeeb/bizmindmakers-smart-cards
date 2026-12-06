@@ -87,6 +87,56 @@ class CardAnalyticsTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response["Location"], "tel:+966500000000")
 
+    def test_native_phone_email_and_website_actions_are_tracked_and_redirected(self):
+        self.card.phone = "+966500000000"
+        self.card.email = "owner@example.test"
+        self.card.website = "https://example.test/profile"
+        self.card.save()
+
+        expected = {
+            "phone": "tel:+966500000000",
+            "email": "mailto:owner@example.test",
+            "website": "https://example.test/profile",
+        }
+        for action, destination in expected.items():
+            response = self.client.get(
+                f"/api/public/cards/{self.card.slug}/actions/{action}/click/?src=qr"
+            )
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response["Location"], destination)
+
+        events = CardEvent.objects.filter(
+            card=self.card, event_type=CardEvent.EventType.CLICK
+        ).order_by("action")
+        self.assertEqual(
+            list(events.values_list("action", flat=True)),
+            ["email", "phone", "website"],
+        )
+        self.assertEqual(
+            list(events.values_list("source", flat=True).distinct()),
+            ["qr"],
+        )
+
+    def test_native_action_without_configured_destination_is_not_available(self):
+        response = self.client.get(
+            f"/api/public/cards/{self.card.slug}/actions/phone/click/"
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(CardEvent.objects.filter(event_type=CardEvent.EventType.CLICK).exists())
+
+    def test_vcard_download_is_recorded_as_native_action(self):
+        response = self.client.get(
+            f"/api/public/cards/{self.card.slug}/vcard/?src=nfc"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("BEGIN:VCARD", response.content.decode())
+        event = CardEvent.objects.get(
+            card=self.card,
+            event_type=CardEvent.EventType.CLICK,
+            action=CardEvent.Action.VCARD,
+        )
+        self.assertEqual(event.source, CardEvent.Source.NFC)
+
     def test_probable_preview_bots_do_not_inflate_view_counts(self):
         response = self.client.get(
             f"/api/public/cards/{self.card.slug}/?src=share",
