@@ -63,6 +63,12 @@ class CardEvent(models.Model):
         VIEW = "view", "Card view"
         CLICK = "click", "Link click"
 
+    class Action(models.TextChoices):
+        PHONE = "phone", "Phone"
+        EMAIL = "email", "Email"
+        WEBSITE = "website", "Website"
+        VCARD = "vcard", "vCard"
+
     class Source(models.TextChoices):
         QR = "qr", "QR"
         NFC = "nfc", "NFC"
@@ -77,6 +83,7 @@ class CardEvent(models.Model):
     )
     event_type = models.CharField(max_length=8, choices=EventType.choices)
     source = models.CharField(max_length=8, choices=Source.choices, default=Source.UNKNOWN)
+    action = models.CharField(max_length=16, choices=Action.choices, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
