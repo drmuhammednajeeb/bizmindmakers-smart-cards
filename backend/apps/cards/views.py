@@ -252,7 +252,7 @@ class PublicCardAssetView(APIView):
         if card.location:
             lines.append(f"NOTE:{escape_vcard(card.location)}")
         lines.extend([f"URL:{escape_vcard(public_url)}", "END:VCARD", ""])
-        response = HttpResponse("\\r\\n".join(lines), content_type="text/vcard; charset=utf-8")
+        response = HttpResponse("\r\n".join(lines), content_type="text/vcard; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="{slugify(card.slug) or "contact"}.vcf"'
         return response
 
