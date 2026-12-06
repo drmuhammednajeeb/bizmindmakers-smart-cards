@@ -27,6 +27,6 @@ Authenticated workspace members can read:
 The API returns total views/clicks, views by source, per-card totals, and click totals per visible or previously tracked link. Tenant scope is derived from the authenticated membership, never from a client-supplied tenant ID.
 
 ## Operational limitations
-- Existing event records are retained until the owning tenant/card is deleted. A configurable retention and deletion workflow should be added before high-volume production use.
+- Event retention defaults to 365 days and can be configured with `ANALYTICS_RETENTION_DAYS`. Run `python manage.py prune_card_events` periodically to delete expired records; use `--days N` for an explicit retention window. No scheduler is enabled automatically on the free preview.
 - Counts are approximate operational analytics; automated traffic filtering is heuristic.
 - QR and NFC attribution works only when the corresponding source-labelled URL is written/encoded. Old tags or printed QR codes using the unlabelled URL will appear as direct traffic.
