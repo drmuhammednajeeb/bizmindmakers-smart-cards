@@ -5,7 +5,8 @@ from apps.cards.pages import home_page, public_card_page, workspace_page
 
 from apps.accounts.views import CurrentUserView, LoginView, LogoutView, RegisterView, csrf_cookie
 from apps.cards.views import (
-    PublicCardAssetView, PublicCardDetailView, TenantCardDetailView, TenantCardLinkDetailView,
+    PublicCardActionClickView, PublicCardAssetView, PublicCardDetailView, PublicCardLinkClickView, PublicCardPhotoView,
+    TenantAnalyticsView, TenantCardDetailView, TenantCardPhotoView, TenantCardLinkDetailView,
     TenantCardLinkListCreateView, TenantCardListCreateView,
 )
 from apps.organizations.views import (
@@ -25,6 +26,9 @@ urlpatterns = [
     path("api/auth/me/", CurrentUserView.as_view(), name="auth-me"),
     path("api/invitations/accept/", AcceptInvitationView.as_view(), name="invitation-accept"),
     path("api/public/cards/<slug:slug>/", PublicCardDetailView.as_view(), name="public-card-detail"),
+    path("api/public/cards/<slug:slug>/photo/", PublicCardPhotoView.as_view(), name="public-card-photo"),
+    path("api/public/cards/<slug:slug>/links/<int:link_id>/click/", PublicCardLinkClickView.as_view(), name="public-card-link-click"),
+    path("api/public/cards/<slug:slug>/actions/<str:action>/click/", PublicCardActionClickView.as_view(), name="public-card-action-click"),
     path("api/public/cards/<slug:slug>/qr/", PublicCardAssetView.as_view(), {"asset": "qr"}, name="public-card-qr"),
     path("api/public/cards/<slug:slug>/vcard/", PublicCardAssetView.as_view(), {"asset": "vcard"}, name="public-card-vcard"),
     path("api/tenants/<slug:tenant_slug>/", TenantDetailView.as_view(), name="tenant-detail"),
@@ -34,6 +38,8 @@ urlpatterns = [
     path("api/tenants/<slug:tenant_slug>/invitations/<int:invitation_id>/revoke/", TenantInvitationRevokeView.as_view(), name="tenant-invitation-revoke"),
     path("api/tenants/<slug:tenant_slug>/cards/", TenantCardListCreateView.as_view(), name="tenant-card-list"),
     path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/", TenantCardDetailView.as_view(), name="tenant-card-detail"),
+    path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/photo/", TenantCardPhotoView.as_view(), name="tenant-card-photo"),
     path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/links/", TenantCardLinkListCreateView.as_view(), name="tenant-card-links"),
     path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/links/<int:link_id>/", TenantCardLinkDetailView.as_view(), name="tenant-card-link-detail"),
+    path("api/tenants/<slug:tenant_slug>/analytics/", TenantAnalyticsView.as_view(), name="tenant-analytics"),
 ]
