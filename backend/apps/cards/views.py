@@ -291,6 +291,10 @@ class TenantAnalyticsView(APIView):
                 {"source": item["source"], "count": item["total"]}
                 for item in views.values("source").annotate(total=Count("id")).order_by("source")
             ],
+            "clicks_by_source": [
+                {"source": item["source"], "count": item["total"]}
+                for item in clicks.values("source").annotate(total=Count("id")).order_by("source")
+            ],
             "cards": [
                 {
                     "slug": card.slug,
