@@ -112,6 +112,7 @@ class CardAnalyticsTests(TestCase):
         self.assertEqual(response.data["total_views"], 1)
         self.assertEqual(response.data["total_clicks"], 1)
         self.assertEqual(response.data["views_by_source"], [{"source": "qr", "count": 1}])
+        self.assertEqual(response.data["clicks_by_source"], [{"source": "qr", "count": 1}])
         self.assertEqual([item["slug"] for item in response.data["cards"]], [self.card.slug])
         self.assertEqual(response.data["links"][0]["label"], "LinkedIn")
 
