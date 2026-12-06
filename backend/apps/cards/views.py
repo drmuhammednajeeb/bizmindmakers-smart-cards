@@ -1,5 +1,5 @@
 from django.db.models import Count, Q
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from rest_framework import status
@@ -212,6 +212,7 @@ class PublicCardActionClickView(APIView):
             "phone": f"tel:{card.phone}" if card.phone else "",
             "email": f"mailto:{card.email}" if card.email else "",
             "website": card.website or "",
+            "whatsapp": f"https://wa.me/{card.whatsapp_phone}" if card.whatsapp_phone else "",
         }
         if action not in destinations or not destinations[action]:
             from django.http import Http404
@@ -289,6 +290,30 @@ class PublicCardAssetView(APIView):
         lines.extend([f"URL:{escape_vcard(public_url)}", "END:VCARD", ""])
         response = HttpResponse("\r\n".join(lines), content_type="text/vcard; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="{slugify(card.slug) or "contact"}.vcf"'
+        return response
+
+
+class PublicCardPhotoView(APIView):
+    authentication_classes = []
+    permission_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "public_card"
+
+    def get(self, request, slug):
+        card = get_public_card_or_404(slug)
+        if not card.profile_image:
+            from django.http import Http404
+            raise Http404
+        suffix = card.profile_image.name.lower().rsplit(".", 1)[-1]
+        content_type = {
+            "jpg": "image/jpeg",
+            "jpeg": "image/jpeg",
+            "png": "image/png",
+            "webp": "image/webp",
+        }.get(suffix, "application/octet-stream")
+        response = FileResponse(card.profile_image.open("rb"), content_type=content_type)
+        response["Content-Disposition"] = "inline"
+        response["X-Content-Type-Options"] = "nosniff"
         return response
 
 
