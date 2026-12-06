@@ -1,5 +1,7 @@
 import ipaddress
 import re
+
+from PIL import Image, UnidentifiedImageError
 from urllib.parse import urlencode, urlsplit
 
 from django.core.validators import validate_email
@@ -101,15 +103,50 @@ class CardLinkSerializer(serializers.ModelSerializer):
 
 class CardSerializer(serializers.ModelSerializer):
     links = CardLinkSerializer(many=True, read_only=True)
+    profile_image = serializers.ImageField(required=False, allow_null=True, write_only=True)
+    profile_image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Card
         fields = (
             "id", "slug", "display_name", "job_title", "company", "bio",
-            "phone", "email", "website", "location", "status", "links",
+            "phone", "email", "website", "whatsapp_phone", "profile_image", "profile_image_url", "location", "status", "links",
             "created_at", "updated_at",
         )
         read_only_fields = ("id", "created_at", "updated_at")
+
+    def get_profile_image_url(self, obj):
+        if not obj.profile_image:
+            return ""
+        request = self.context.get("request")
+        path = reverse("public-card-photo", kwargs={"slug": obj.slug})
+        return request.build_absolute_uri(path) if request else path
+
+    def validate_whatsapp_phone(self, value):
+        value = re.sub(r"[\s().-]", "", value or "")
+        if not value:
+            return ""
+        digits = value[1:] if value.startswith("+") else value
+        if not digits.isdigit() or not 7 <= len(digits) <= 15:
+            raise serializers.ValidationError("أدخل رقم واتساب مع مفتاح الدولة، من 7 إلى 15 رقماً.")
+        return digits
+
+    def validate_profile_image(self, value):
+        if value is None:
+            return value
+        if value.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError("الحد الأقصى للصورة 5 ميجابايت.")
+        try:
+            image = Image.open(value)
+            if image.format not in {"JPEG", "PNG", "WEBP"}:
+                raise serializers.ValidationError("الصورة يجب أن تكون JPG أو PNG أو WEBP.")
+            if image.width > 4096 or image.height > 4096:
+                raise serializers.ValidationError("أبعاد الصورة كبيرة جداً؛ الحد الأقصى 4096×4096.")
+            image.verify()
+            value.seek(0)
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+            raise serializers.ValidationError("ملف الصورة غير صالح أو تالف.")
+        return value
 
     def validate_status(self, value):
         request = self.context.get("request")
@@ -140,10 +177,18 @@ class PublicCardLinkSerializer(serializers.ModelSerializer):
 
 class PublicCardSerializer(serializers.ModelSerializer):
     links = PublicCardLinkSerializer(many=True, read_only=True)
+    profile_image_url = serializers.SerializerMethodField()
+
+    def get_profile_image_url(self, obj):
+        if not obj.profile_image:
+            return ""
+        request = self.context.get("request")
+        path = reverse("public-card-photo", kwargs={"slug": obj.slug})
+        return request.build_absolute_uri(path) if request else path
 
     class Meta:
         model = Card
         fields = (
             "slug", "display_name", "job_title", "company", "bio",
-            "phone", "email", "website", "location", "links",
+            "phone", "email", "website", "whatsapp_phone", "profile_image_url", "location", "links",
         )
