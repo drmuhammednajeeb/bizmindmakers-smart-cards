@@ -1,5 +1,9 @@
 from datetime import timedelta
+from io import BytesIO
+import tempfile
 
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -113,9 +117,75 @@ class CardAnalyticsTests(TestCase):
             ["email", "phone", "website"],
         )
         self.assertEqual(
-            list(events.values_list("source", flat=True).distinct()),
-            ["qr"],
+            set(events.values_list("source", flat=True)),
+            {"qr"},
         )
+
+    def test_native_whatsapp_action_is_tracked_and_redirects_to_official_url(self):
+        self.card.whatsapp_phone = "966512345678"
+        self.card.save(update_fields=["whatsapp_phone"])
+        profile = self.client.get(f"/api/public/cards/{self.card.slug}/?src=qr")
+        self.assertEqual(profile.status_code, 200)
+        self.assertEqual(profile.data["whatsapp_phone"], "966512345678")
+
+        response = self.client.get(
+            f"/api/public/cards/{self.card.slug}/actions/whatsapp/click/?src=qr"
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "https://wa.me/966512345678")
+        self.assertTrue(
+            CardEvent.objects.filter(
+                card=self.card,
+                event_type=CardEvent.EventType.CLICK,
+                action=CardEvent.Action.WHATSAPP,
+                source=CardEvent.Source.QR,
+            ).exists()
+        )
+
+    def test_profile_image_upload_and_public_photo_endpoint(self):
+        image_buffer = BytesIO()
+        Image.new("RGB", (96, 96), color="navy").save(image_buffer, format="PNG")
+        image_file = SimpleUploadedFile(
+            "profile.png", image_buffer.getvalue(), content_type="image/png"
+        )
+        self.client.force_authenticate(user=self.owner)
+        with tempfile.TemporaryDirectory() as media_dir:
+            with override_settings(MEDIA_ROOT=media_dir):
+                response = self.client.post(
+                    f"/api/tenants/{self.tenant.slug}/cards/",
+                    {
+                        "slug": "photo-profile",
+                        "display_name": "Photo Profile",
+                        "status": "published",
+                        "whatsapp_phone": "+966 512-345-678",
+                        "profile_image": image_file,
+                    },
+                    format="multipart",
+                )
+                self.assertEqual(response.status_code, 201, response.data)
+                self.assertEqual(response.data["whatsapp_phone"], "966512345678")
+                self.assertTrue(response.data["profile_image_url"].endswith("/api/public/cards/photo-profile/photo/"))
+                photo_response = self.client.get("/api/public/cards/photo-profile/photo/")
+                self.assertEqual(photo_response.status_code, 200)
+                self.assertEqual(photo_response["Content-Type"], "image/png")
+                self.assertTrue(photo_response.content.startswith(b"\\x89PNG"))
+
+    def test_profile_image_upload_rejects_non_image_content(self):
+        bad_file = SimpleUploadedFile(
+            "not-image.png", b"this is not an image", content_type="image/png"
+        )
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.post(
+            f"/api/tenants/{self.tenant.slug}/cards/",
+            {
+                "slug": "invalid-photo-profile",
+                "display_name": "Invalid Photo",
+                "profile_image": bad_file,
+            },
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("profile_image", response.data)
 
     def test_native_action_without_configured_destination_is_not_available(self):
         response = self.client.get(
