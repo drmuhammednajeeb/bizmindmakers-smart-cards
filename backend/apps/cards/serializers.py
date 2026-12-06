@@ -1,8 +1,9 @@
 import ipaddress
 import re
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from django.core.validators import validate_email
+from django.urls import reverse
 from rest_framework import serializers
 
 from .models import Card, CardLink
@@ -20,10 +21,10 @@ def validate_card_link_target(kind, value):
         raise serializers.ValidationError("رابط الوجهة غير صالح.") from exc
 
     if kind == CardLink.Kind.PHONE:
-        digits = re.sub(r"\D", "", parsed.path)
+        digits = re.sub(r"\\D", "", parsed.path)
         if (
             parsed.scheme != "tel"
-            or not re.fullmatch(r"\+?[0-9(). -]{5,24}", parsed.path)
+            or not re.fullmatch(r"\\+?[0-9(). -]{5,24}", parsed.path)
             or not 5 <= len(digits) <= 15
         ):
             raise serializers.ValidationError("رابط الهاتف يجب أن يكون بصيغة tel: ورقم هاتف صالح.")
@@ -38,7 +39,7 @@ def validate_card_link_target(kind, value):
             raise serializers.ValidationError("عنوان البريد داخل الرابط غير صالح.") from exc
         return value
 
-    if "\\" in value or any(char.isspace() for char in value):
+    if "\\\\" in value or any(char.isspace() for char in value):
         raise serializers.ValidationError("لا يُسمح بالمسافات أو الشرطة العكسية في روابط الويب.")
     try:
         parsed.port
@@ -118,9 +119,23 @@ class CardSerializer(serializers.ModelSerializer):
 
 
 class PublicCardLinkSerializer(serializers.ModelSerializer):
+    click_url = serializers.SerializerMethodField()
+
     class Meta:
         model = CardLink
-        fields = ("kind", "label", "url", "sort_order")
+        fields = ("id", "kind", "label", "sort_order", "click_url")
+
+    def get_click_url(self, obj):
+        request = self.context.get("request")
+        source = request.query_params.get("src", "direct") if request else "direct"
+        allowed = {"qr", "nfc", "direct", "share", "unknown"}
+        if source not in allowed:
+            source = "unknown"
+        path = reverse(
+            "public-card-link-click",
+            kwargs={"slug": obj.card.slug, "link_id": obj.id},
+        )
+        return f"{path}?{urlencode({'src': source})}"
 
 
 class PublicCardSerializer(serializers.ModelSerializer):
