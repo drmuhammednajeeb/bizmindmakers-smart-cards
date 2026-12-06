@@ -72,6 +72,17 @@ class CardAnalyticsTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertFalse(CardEvent.objects.filter(event_type=CardEvent.EventType.CLICK).exists())
 
+    def test_tracked_phone_link_redirects_to_saved_tel_destination(self):
+        phone = CardLink.objects.create(
+            card=self.card, kind=CardLink.Kind.PHONE,
+            label="Call", url="tel:+966500000000", is_visible=True,
+        )
+        response = self.client.get(
+            f"/api/public/cards/{self.card.slug}/links/{phone.id}/click/?src=nfc"
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "tel:+966500000000")
+
     def test_probable_preview_bots_do_not_inflate_view_counts(self):
         response = self.client.get(
             f"/api/public/cards/{self.card.slug}/?src=share",
