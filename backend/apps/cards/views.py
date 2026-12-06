@@ -1,4 +1,5 @@
-from django.http import HttpResponse
+from django.db.models import Count, Q
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from rest_framework import status
@@ -15,9 +16,33 @@ from apps.organizations.permissions import (
     TenantEditorPermission,
     TenantMembershipPermission,
 )
-from .models import Card, CardLink
+from .models import Card, CardEvent, CardLink
 from .public import get_public_card_or_404
 from .serializers import CardLinkSerializer, CardSerializer, PublicCardSerializer
+
+
+VALID_SOURCES = {choice for choice, _label in CardEvent.Source.choices}
+BOT_MARKERS = ("bot", "crawler", "spider", "slurp", "headless", "facebookexternalhit", "preview")
+
+
+def event_source(request):
+    source = request.query_params.get("src", "direct")
+    return source if source in VALID_SOURCES else CardEvent.Source.UNKNOWN
+
+
+def is_probable_bot(request):
+    user_agent = request.META.get("HTTP_USER_AGENT", "").lower()
+    return any(marker in user_agent for marker in BOT_MARKERS)
+
+
+def record_event(card, event_type, source, link=None):
+    CardEvent.objects.create(
+        tenant_id=card.tenant_id,
+        card=card,
+        link=link,
+        event_type=event_type,
+        source=source,
+    )
 
 
 class TenantCardListCreateView(APIView):
@@ -148,8 +173,27 @@ class PublicCardDetailView(APIView):
 
     def get(self, request, slug):
         card = get_public_card_or_404(slug)
-        return Response(PublicCardSerializer(card).data)
+        if not is_probable_bot(request):
+            record_event(card, CardEvent.EventType.VIEW, event_source(request))
+        return Response(PublicCardSerializer(card, context={"request": request}).data)
 
+
+class PublicCardLinkClickView(APIView):
+    authentication_classes = []
+    permission_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "public_card"
+
+    def get(self, request, slug, link_id):
+        card = get_public_card_or_404(slug)
+        link = get_object_or_404(
+            CardLink.objects.filter(card=card, is_visible=True),
+            pk=link_id,
+        )
+        if not is_probable_bot(request):
+            record_event(card, CardEvent.EventType.CLICK, event_source(request), link=link)
+        # Redirect only to the HTTPS/tel/mailto destination already stored on this card link.
+        return HttpResponseRedirect(link.url)
 
 
 class PublicCardAssetView(APIView):
@@ -172,7 +216,7 @@ class PublicCardAssetView(APIView):
                 box_size=8,
                 border=4,
             )
-            qr.add_data(public_url)
+            qr.add_data(f"{public_url}?src=qr")
             qr.make(fit=True)
             image = qr.make_image(
                 image_factory=SvgPathImage,
@@ -208,6 +252,61 @@ class PublicCardAssetView(APIView):
         if card.location:
             lines.append(f"NOTE:{escape_vcard(card.location)}")
         lines.extend([f"URL:{escape_vcard(public_url)}", "END:VCARD", ""])
-        response = HttpResponse("\r\n".join(lines), content_type="text/vcard; charset=utf-8")
+        response = HttpResponse("\\r\\n".join(lines), content_type="text/vcard; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="{slugify(card.slug) or "contact"}.vcf"'
         return response
+
+
+class TenantAnalyticsView(APIView):
+    permission_classes = [TenantMembershipPermission]
+
+    def get(self, request, tenant_slug):
+        tenant = self.tenant_membership.tenant
+        events = CardEvent.objects.filter(tenant=tenant, card__tenant=tenant)
+        views = events.filter(event_type=CardEvent.EventType.VIEW)
+        clicks = events.filter(event_type=CardEvent.EventType.CLICK)
+
+        cards = Card.objects.filter(tenant=tenant).annotate(
+            views_count=Count(
+                "analytics_events",
+                filter=Q(analytics_events__event_type=CardEvent.EventType.VIEW),
+            ),
+            clicks_count=Count(
+                "analytics_events",
+                filter=Q(analytics_events__event_type=CardEvent.EventType.CLICK),
+            ),
+        ).order_by("-views_count", "display_name")
+
+        links = CardLink.objects.filter(card__tenant=tenant).annotate(
+            clicks_count=Count(
+                "analytics_events",
+                filter=Q(analytics_events__event_type=CardEvent.EventType.CLICK),
+            )
+        ).filter(clicks_count__gt=0).select_related("card").order_by("-clicks_count", "label")
+
+        return Response({
+            "total_views": views.count(),
+            "total_clicks": clicks.count(),
+            "views_by_source": [
+                {"source": item["source"], "count": item["total"]}
+                for item in views.values("source").annotate(total=Count("id")).order_by("source")
+            ],
+            "cards": [
+                {
+                    "slug": card.slug,
+                    "display_name": card.display_name,
+                    "views": card.views_count,
+                    "clicks": card.clicks_count,
+                }
+                for card in cards
+            ],
+            "links": [
+                {
+                    "card_slug": link.card.slug,
+                    "card_name": link.card.display_name,
+                    "label": link.label,
+                    "clicks": link.clicks_count,
+                }
+                for link in links
+            ],
+        })
