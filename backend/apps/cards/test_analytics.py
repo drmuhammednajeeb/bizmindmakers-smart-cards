@@ -164,11 +164,19 @@ class CardAnalyticsTests(TestCase):
                 )
                 self.assertEqual(response.status_code, 201, response.data)
                 self.assertEqual(response.data["whatsapp_phone"], "966512345678")
-                self.assertTrue(response.data["profile_image_url"].endswith("/api/public/cards/photo-profile/photo/"))
-                photo_response = self.client.get("/api/public/cards/photo-profile/photo/")
+                self.assertTrue(response.data["profile_image_url"].endswith(
+                    f"/api/tenants/{self.tenant.slug}/cards/{response.data['id']}/photo/"
+                ))
+                photo_response = self.client.get(response.data["profile_image_url"])
                 self.assertEqual(photo_response.status_code, 200)
                 self.assertEqual(photo_response["Content-Type"], "image/png")
                 self.assertTrue(photo_response.content.startswith(b"\\x89PNG"))
+                public_profile = self.client.get("/api/public/cards/photo-profile/")
+                self.assertEqual(public_profile.status_code, 200)
+                self.assertTrue(public_profile.data["profile_image_url"].endswith("/api/public/cards/photo-profile/photo/"))
+                public_photo = self.client.get("/api/public/cards/photo-profile/photo/")
+                self.assertEqual(public_photo.status_code, 200)
+                self.assertEqual(public_photo["Content-Type"], "image/png")
 
     def test_profile_image_upload_rejects_non_image_content(self):
         bad_file = SimpleUploadedFile(
