@@ -119,7 +119,7 @@ class CardSerializer(serializers.ModelSerializer):
         if not obj.profile_image:
             return ""
         request = self.context.get("request")
-        path = reverse("public-card-photo", kwargs={"slug": obj.slug})
+        path = reverse("tenant-card-photo", kwargs={"tenant_slug": obj.tenant.slug, "card_id": obj.pk})
         return request.build_absolute_uri(path) if request else path
 
     def validate_whatsapp_phone(self, value):
