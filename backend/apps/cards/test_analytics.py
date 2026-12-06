@@ -1,0 +1,124 @@
+from django.test import TestCase
+from rest_framework.test import APIClient
+
+from apps.accounts.models import User
+from apps.cards.models import Card, CardEvent, CardLink
+from apps.organizations.models import Membership, Tenant
+
+
+class CardAnalyticsTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.owner = User.objects.create_user(
+            email="analytics-owner@example.test",
+            password="Unique-Analytics-Password-2026!",
+        )
+        self.tenant = Tenant.objects.create(name="Analytics Workspace", slug="analytics-workspace")
+        Membership.objects.create(tenant=self.tenant, user=self.owner, role=Membership.Role.OWNER)
+        self.card = Card.objects.create(
+            tenant=self.tenant,
+            slug="analytics-profile",
+            display_name="Analytics Profile",
+            status=Card.Status.PUBLISHED,
+        )
+        self.link = CardLink.objects.create(
+            card=self.card,
+            kind=CardLink.Kind.SOCIAL,
+            label="LinkedIn",
+            url="https://www.linkedin.com/",
+            is_visible=True,
+        )
+
+    def test_public_views_are_attributed_by_source(self):
+        for source in ("qr", "nfc", "share"):
+            response = self.client.get(f"/api/public/cards/{self.card.slug}/?src={source}")
+            self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(
+                CardEvent.objects.filter(card=self.card, event_type=CardEvent.EventType.VIEW)
+                .order_by("source").values_list("source", flat=True)
+            ),
+            ["nfc", "qr", "share"],
+        )
+
+    def test_invalid_source_is_recorded_as_unknown(self):
+        response = self.client.get(f"/api/public/cards/{self.card.slug}/?src=forged")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(
+            CardEvent.objects.filter(
+                card=self.card,
+                event_type=CardEvent.EventType.VIEW,
+                source=CardEvent.Source.UNKNOWN,
+            ).exists()
+        )
+
+    def test_tracked_click_redirects_only_to_saved_visible_link(self):
+        profile = self.client.get(f"/api/public/cards/{self.card.slug}/?src=qr")
+        self.assertEqual(profile.status_code, 200)
+        click_url = profile.data["links"][0]["click_url"]
+        response = self.client.get(click_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], self.link.url)
+        event = CardEvent.objects.get(card=self.card, event_type=CardEvent.EventType.CLICK)
+        self.assertEqual(event.link_id, self.link.id)
+        self.assertEqual(event.source, CardEvent.Source.QR)
+
+    def test_hidden_link_cannot_be_used_for_tracked_redirect(self):
+        self.link.is_visible = False
+        self.link.save(update_fields=["is_visible"])
+        response = self.client.get(
+            f"/api/public/cards/{self.card.slug}/links/{self.link.id}/click/?src=nfc"
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(CardEvent.objects.filter(event_type=CardEvent.EventType.CLICK).exists())
+
+    def test_probable_preview_bots_do_not_inflate_view_counts(self):
+        response = self.client.get(
+            f"/api/public/cards/{self.card.slug}/?src=share",
+            HTTP_USER_AGENT="WhatsAppBot/2.0",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(CardEvent.objects.filter(event_type=CardEvent.EventType.VIEW).exists())
+
+    def test_analytics_are_scoped_to_authenticated_tenant(self):
+        CardEvent.objects.create(
+            tenant=self.tenant, card=self.card,
+            event_type=CardEvent.EventType.VIEW, source=CardEvent.Source.QR,
+        )
+        CardEvent.objects.create(
+            tenant=self.tenant, card=self.card, link=self.link,
+            event_type=CardEvent.EventType.CLICK, source=CardEvent.Source.QR,
+        )
+        other_owner = User.objects.create_user(
+            email="other-analytics-owner@example.test",
+            password="Unique-Other-Analytics-2026!",
+        )
+        other_tenant = Tenant.objects.create(name="Other Workspace", slug="other-analytics-workspace")
+        Membership.objects.create(
+            tenant=other_tenant, user=other_owner, role=Membership.Role.OWNER
+        )
+        other_card = Card.objects.create(
+            tenant=other_tenant, slug="other-analytics-card",
+            display_name="Other Card", status=Card.Status.PUBLISHED,
+        )
+        CardEvent.objects.create(
+            tenant=other_tenant, card=other_card,
+            event_type=CardEvent.EventType.VIEW, source=CardEvent.Source.NFC,
+        )
+
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.get(f"/api/tenants/{self.tenant.slug}/analytics/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["total_views"], 1)
+        self.assertEqual(response.data["total_clicks"], 1)
+        self.assertEqual(response.data["views_by_source"], [{"source": "qr", "count": 1}])
+        self.assertEqual([item["slug"] for item in response.data["cards"]], [self.card.slug])
+        self.assertEqual(response.data["links"][0]["label"], "LinkedIn")
+
+        self.client.force_authenticate(user=other_owner)
+        denied = self.client.get(f"/api/tenants/{self.tenant.slug}/analytics/")
+        self.assertEqual(denied.status_code, 404)
+
+    def test_analytics_requires_membership(self):
+        response = self.client.get(f"/api/tenants/{self.tenant.slug}/analytics/")
+        self.assertIn(response.status_code, (401, 403))
