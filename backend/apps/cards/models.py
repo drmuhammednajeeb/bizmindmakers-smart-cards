@@ -56,3 +56,35 @@ class CardLink(models.Model):
 
     def __str__(self):
         return f"{self.card_id}:{self.label}"
+
+
+class CardEvent(models.Model):
+    class EventType(models.TextChoices):
+        VIEW = "view", "Card view"
+        CLICK = "click", "Link click"
+
+    class Source(models.TextChoices):
+        QR = "qr", "QR"
+        NFC = "nfc", "NFC"
+        DIRECT = "direct", "Direct"
+        SHARE = "share", "Share"
+        UNKNOWN = "unknown", "Unknown"
+
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="card_events")
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="analytics_events")
+    link = models.ForeignKey(
+        CardLink, on_delete=models.SET_NULL, null=True, blank=True, related_name="analytics_events"
+    )
+    event_type = models.CharField(max_length=8, choices=EventType.choices)
+    source = models.CharField(max_length=8, choices=Source.choices, default=Source.UNKNOWN)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["tenant", "card", "event_type", "created_at"], name="cards_evt_tenant_card_idx"),
+            models.Index(fields=["tenant", "source", "created_at"], name="cards_evt_tenant_source_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.card_id}:{self.event_type}:{self.source}"
