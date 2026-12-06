@@ -21,10 +21,10 @@ def validate_card_link_target(kind, value):
         raise serializers.ValidationError("رابط الوجهة غير صالح.") from exc
 
     if kind == CardLink.Kind.PHONE:
-        digits = re.sub(r"\\D", "", parsed.path)
+        digits = re.sub(r"\D", "", parsed.path)
         if (
             parsed.scheme != "tel"
-            or not re.fullmatch(r"\\+?[0-9(). -]{5,24}", parsed.path)
+            or not re.fullmatch(r"\+?[0-9(). -]{5,24}", parsed.path)
             or not 5 <= len(digits) <= 15
         ):
             raise serializers.ValidationError("رابط الهاتف يجب أن يكون بصيغة tel: ورقم هاتف صالح.")
@@ -39,7 +39,7 @@ def validate_card_link_target(kind, value):
             raise serializers.ValidationError("عنوان البريد داخل الرابط غير صالح.") from exc
         return value
 
-    if "\\\\" in value or any(char.isspace() for char in value):
+    if "\\" in value or any(char.isspace() for char in value):
         raise serializers.ValidationError("لا يُسمح بالمسافات أو الشرطة العكسية في روابط الويب.")
     try:
         parsed.port
