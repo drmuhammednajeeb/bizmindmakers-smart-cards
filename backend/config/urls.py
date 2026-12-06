@@ -6,7 +6,7 @@ from apps.cards.pages import home_page, public_card_page, workspace_page
 from apps.accounts.views import CurrentUserView, LoginView, LogoutView, RegisterView, csrf_cookie
 from apps.cards.views import (
     PublicCardActionClickView, PublicCardAssetView, PublicCardDetailView, PublicCardLinkClickView, PublicCardPhotoView,
-    TenantAnalyticsView, TenantCardDetailView, TenantCardLinkDetailView,
+    TenantAnalyticsView, TenantCardDetailView, TenantCardPhotoView, TenantCardLinkDetailView,
     TenantCardLinkListCreateView, TenantCardListCreateView,
 )
 from apps.organizations.views import (
@@ -38,6 +38,7 @@ urlpatterns = [
     path("api/tenants/<slug:tenant_slug>/invitations/<int:invitation_id>/revoke/", TenantInvitationRevokeView.as_view(), name="tenant-invitation-revoke"),
     path("api/tenants/<slug:tenant_slug>/cards/", TenantCardListCreateView.as_view(), name="tenant-card-list"),
     path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/", TenantCardDetailView.as_view(), name="tenant-card-detail"),
+    path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/photo/", TenantCardPhotoView.as_view(), name="tenant-card-photo"),
     path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/links/", TenantCardLinkListCreateView.as_view(), name="tenant-card-links"),
     path("api/tenants/<slug:tenant_slug>/cards/<int:card_id>/links/<int:link_id>/", TenantCardLinkDetailView.as_view(), name="tenant-card-link-detail"),
     path("api/tenants/<slug:tenant_slug>/analytics/", TenantAnalyticsView.as_view(), name="tenant-analytics"),
