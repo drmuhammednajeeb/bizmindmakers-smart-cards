@@ -1,5 +1,13 @@
+import uuid
+from pathlib import Path
+
 from django.db import models
 from apps.organizations.models import Tenant
+
+
+def profile_image_upload_to(instance, filename):
+    suffix = Path(filename).suffix.lower()
+    return f"cards/profiles/{instance.tenant_id}/{instance.slug}/{uuid.uuid4().hex}{suffix}"
 
 
 class Card(models.Model):
@@ -17,6 +25,8 @@ class Card(models.Model):
     phone = models.CharField(max_length=32, blank=True)
     email = models.EmailField(blank=True)
     website = models.URLField(blank=True)
+    whatsapp_phone = models.CharField(max_length=32, blank=True)
+    profile_image = models.ImageField(upload_to=profile_image_upload_to, blank=True)
     location = models.CharField(max_length=180, blank=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.DRAFT)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -68,6 +78,7 @@ class CardEvent(models.Model):
         EMAIL = "email", "Email"
         WEBSITE = "website", "Website"
         VCARD = "vcard", "vCard"
+        WHATSAPP = "whatsapp", "WhatsApp"
 
     class Source(models.TextChoices):
         QR = "qr", "QR"
