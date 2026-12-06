@@ -170,13 +170,15 @@ class CardAnalyticsTests(TestCase):
                 photo_response = self.client.get(response.data["profile_image_url"])
                 self.assertEqual(photo_response.status_code, 200)
                 self.assertEqual(photo_response["Content-Type"], "image/png")
-                self.assertTrue(photo_response.content.startswith(b"\\x89PNG"))
+                self.assertTrue(b"".join(photo_response.streaming_content).startswith(b"\\x89PNG"))
+                self.assertTrue(b"".join(photo_response.streaming_content).startswith(b"\\x89PNG"))
                 public_profile = self.client.get("/api/public/cards/photo-profile/")
                 self.assertEqual(public_profile.status_code, 200)
                 self.assertTrue(public_profile.data["profile_image_url"].endswith("/api/public/cards/photo-profile/photo/"))
                 public_photo = self.client.get("/api/public/cards/photo-profile/photo/")
                 self.assertEqual(public_photo.status_code, 200)
                 self.assertEqual(public_photo["Content-Type"], "image/png")
+                self.assertTrue(b"".join(public_photo.streaming_content).startswith(b"\\x89PNG"))
 
     def test_profile_image_upload_rejects_non_image_content(self):
         bad_file = SimpleUploadedFile(
