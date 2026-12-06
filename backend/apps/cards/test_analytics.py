@@ -1,4 +1,8 @@
-from django.test import TestCase
+from datetime import timedelta
+
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -130,6 +134,23 @@ class CardAnalyticsTests(TestCase):
         self.client.force_authenticate(user=other_owner)
         denied = self.client.get(f"/api/tenants/{self.tenant.slug}/analytics/")
         self.assertEqual(denied.status_code, 404)
+
+    @override_settings(ANALYTICS_RETENTION_DAYS=365)
+    def test_retention_command_deletes_expired_events_only(self):
+        expired = CardEvent.objects.create(
+            tenant=self.tenant, card=self.card,
+            event_type=CardEvent.EventType.VIEW, source=CardEvent.Source.DIRECT,
+        )
+        recent = CardEvent.objects.create(
+            tenant=self.tenant, card=self.card,
+            event_type=CardEvent.EventType.VIEW, source=CardEvent.Source.QR,
+        )
+        CardEvent.objects.filter(pk=expired.pk).update(
+            created_at=timezone.now() - timedelta(days=400)
+        )
+        call_command("prune_card_events")
+        self.assertFalse(CardEvent.objects.filter(pk=expired.pk).exists())
+        self.assertTrue(CardEvent.objects.filter(pk=recent.pk).exists())
 
     def test_analytics_requires_membership(self):
         response = self.client.get(f"/api/tenants/{self.tenant.slug}/analytics/")
